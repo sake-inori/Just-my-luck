@@ -109,6 +109,7 @@ function accountView() {
         ${returning ? `<div class="welcome-form">
           <h2>Welcome back, ${escapeHtml(state.account)}.</h2>
           <button class="primary full" data-action="resume">Continue playing</button>
+          <button class="secondary full" data-action="sign-out-ask">Not ${escapeHtml(state.account)}? Start as a new player</button>
         </div>` : `<form class="welcome-form" id="account-form">
           <h2>Create your account</h2>
           <label for="account-name">Display name</label>
@@ -914,7 +915,8 @@ function showProfile() {
     <p>Account: ${escapeHtml(state.account)}<br>${Object.keys(state.scrapbook).length} of ${caseSegments.length} cases in your notebook.</p>
     <button class="primary full" data-action="notebook">Open notebook</button>
     <button class="secondary full" data-action="edit-avatar">Change character</button>
-    <button class="secondary full" data-action="reset-day">Restart the day</button>
+    <button class="secondary full" data-action="reset-day-ask">Restart the day</button>
+    <button class="secondary full" data-action="sign-out-ask">Sign out</button>
     <button class="secondary full" data-action="close-modal">Close</button>
   </div>`, "Play profile");
 }
@@ -955,17 +957,38 @@ const actions = {
     state.story = null;
     goTo("chapter-end");
   },
+  "reset-day-ask": () => askConfirm("Restart Monday?",
+    "You'll go back to homeroom. Your notebook and this day's progress will be cleared.", "Restart the day", "reset-day"),
   "reset-day": () => {
     document.querySelector("#game-dialog")?.close();
-    if (!confirmReset()) return;
     Object.assign(state, { day: 0, memory: [], endings: {}, scrapbook: {}, completed: [], visited: [], story: null, checkAnswers: null });
     goTo("town");
+  },
+  "sign-out-ask": () => askConfirm("Start as a new player?",
+    "This signs out and clears this device's profile, character and notebook, then goes back to Create your account.", "Sign out", "sign-out"),
+  "sign-out": () => {
+    document.querySelector("#game-dialog")?.close();
+    state = freshProfile();
+    persist();
+    goTo("account");
+    announce("Signed out. Create a new account to play.");
   }
 };
 
-/* A plain confirm keeps an accidental reset from wiping the notebook. */
-function confirmReset() {
-  return window.confirm("Restart Monday from homeroom? Your notebook will be cleared.");
+/* In-page confirmation. Browser pop-ups (window.confirm) are blocked inside
+   some hosts, such as embedded previews, so the game never relies on them. */
+function askConfirm(title, text, confirmLabel, confirmAction) {
+  const content = `<div class="dialog-inner"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p>
+    <button class="primary full" data-action="${confirmAction}">${escapeHtml(confirmLabel)}</button>
+    <button class="secondary full" data-action="close-modal">Cancel</button></div>`;
+  const open = document.querySelector("#game-dialog");
+  if (open) {
+    open.innerHTML = content;
+    open.setAttribute("aria-label", title);
+    open.querySelector("button.secondary")?.focus();
+  } else {
+    openDialog(content, title);
+  }
 }
 
 app.addEventListener("click", (event) => {
@@ -1063,5 +1086,7 @@ app.addEventListener("submit", (event) => {
   }
 });
 
-if (state.screen === "story" && !state.story) state.screen = "campus";
+/* Every fresh load starts on the welcome page, so a returning player can
+   continue or start as a new player. “Continue playing” resumes the story. */
+if (state.account) state.screen = "account";
 render();

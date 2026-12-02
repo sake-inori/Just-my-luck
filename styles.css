@@ -445,3 +445,4 @@ dialog::backdrop { background: #221a3c8a; }
   .play-grid { grid-template-columns: 1fr; }
   .play-side { border-right: 0; border-bottom: 1px solid var(--rule); grid-template-columns: 1fr 1fr; }
 }
+.welcome-form .secondary.full { margin-top: 8px; }
