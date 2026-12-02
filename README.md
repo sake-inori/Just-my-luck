@@ -8,7 +8,7 @@
 | 版本 | 在哪里 | 怎么打开 |
 | --- | --- | --- |
 | v5（当前开发） | 仓库根目录 | 打开 `index.html` |
-| v4 | `archive/v4/` 和 Git 标签 `v4` | 双击 `archive/v4/Just_My_Luck_Prototype_v4.html` |
+| v4 | `archive/v4/` | 双击 `archive/v4/Just_My_Luck_Prototype_v4.html` |
 | v3 | `archive/v3/` | 双击 `archive/v3/Just_My_Luck_Prototype_v3.html` |
 
 存档只读，不要在存档里改代码。
