@@ -1,24 +1,40 @@
-# JUST MY LUCK — 三人协作版
+# JUST MY LUCK — 三人协作版（v5）
 
-打开 index.html 可运行；图片已包含，无需 API。也可在 VS Code 安装 Live Server 后打开。
+打开 index.html 可运行；图片已包含，无需 API。也可在 VS Code 安装 Live Share 或 Live Server 后打开。
 
-## 分工
-- 内容负责人：cases.js。修改人物对话、线索、选项、后果、解释题与 care card。
-- 交互负责人：game.js。修改地图、反馈路由、修订、进度和存档。
-- 视觉负责人：styles.css；页面骨架在 index.html。assets-0.js 是图片数据，请勿手改。
+设计依据：`docs/GAME_DESIGN_v5.md`（以它为准）。早期设计：`docs/README-Game-Design.md`。
 
-## Live Share
-三人安装 VS Code 和 Microsoft Live Share。主持人打开此文件夹，登录并点击 Live Share，复制邀请链接给另外两人。选择可编辑会话。主持人需保持会话在线。Live Share 不是版本备份，建议另用 Git 保存里程碑。
+## 分工与文件
+- 内容负责人：`cases.js`。人物对白、节点、选项、后果、旁人误区、解释题、结局、care card、自由时段和章末检查都在这里。文件顶部有格式说明。
+- 交互负责人：`game.js`。地图、v5 故事引擎（动词、拍、委托、警告与结局、检查点、句子拼接、手账）、存档。
+- 视觉负责人：`styles.css`；页面骨架在 `index.html`。文件末尾 “v5 play screen” 一段只做了功能性布局，可以自由改样式，类名不要改。
+- `assets-0.js` 是图片数据，请勿手改。
 
-## 场景结构
-cases.js 中每关是节点数组。id 是节点标识；没有 next 时去下一个节点。有 next 时跳到相应 id。choices 中 proceed 为 false 的教学题会要求重新选择。Independent check 不预先给提示，提交解释后反馈，并按选项 next 进入结果。recap 是关卡总结。
+## 线索图片怎么替换（视觉组）
+`cases.js` 里的 `CLUE_IMAGES` 列出全部图片 ID（例如 `IMG-C1-02`）。现在每张都是灰色占位框，下面显示 alt 文字。
+做好图片后，把文件名填进对应的 `file`（图片放进 `assets-0.js` 或 `assets/` 文件夹），占位框会自动换成图片。alt 文字要继续描述同样的线索。
 
-目前三关分别为浅表划伤、前臂小面积热水烫伤和疑似踝部骨折。其他校园地点仅预览。
+## 一天的流程
+`GAME.schedule`：homeroom → classroom（Case 01）→ freeB（自由时段）→ cafeteria（Case 02）→ freeC（自由时段）→ gym（Case 03）→ wrap → check（三道独立题）→ Monday Survived。
+三关要在校园地图上走过去；过场和自由时段会自动接着播放。完成的关卡可以在地图上重玩，重玩不改变当天进度。
+
+## 规则（引擎已实现）
+- LOOK / ASK / SAY / CHOOSE 不消耗拍；USE / ACCEPT / DELEGATE / CALL 消耗一拍，并需要再点一次 “Do it” 确认。
+- 选项 `safety:"unsafe"`：第一次只警告；警告后同一问题仍未解决又再做一次 → bad ending。安全选项写了 `resolves` 才能清除这个问题。
+- `safety:"unsuitable"`：只显示纠正对白，不影响结局。
+- 出现过警告但最后完成 → recovered ending，并获得 Course Correct 贴纸；没有警告 → good ending。
+- Bad ending 后可查看一条提示，再从最近的 `checkpoint` 节点重试。
+- 委托（DELEGATE / ACCEPT 中的 `delegate`）在下一次行动后回报；同伴忙时会出现 “Wait a moment”。
+- 每关唯一的解释节点 `type:"explain"`：玩家用卡片拼出 “I would ___ because I noticed ___”，可选自由输入；最多一次追问，然后显示 care principle。判定只看卡片 ID，不看英文关键词。
+- 朋友记忆（`memory`）只在 good / recovered 结局后写入，用来切换后续对白；不影响护理判定。
 
 ## 反馈与 API
-当前为离线预设反馈：选项决定临床反馈，文本模式只选择反思追问，不判定理解程度。反馈模式已明确标注。没有 API key、网络模型或服务器账号。姓名只是浏览器内的显示名。
+当前为离线预设反馈，没有 API key、网络模型或服务器账号。姓名只是浏览器内的显示名。
 
 未来如接生成式 AI，应在后端保存 key。前端只发送当前节点、选项和必要解释。后端用审核过的该节点教学内容约束回答；临床正确性、紧急升级和游戏跳转由固定逻辑控制。出错时回退至预设反馈。不要让模型自由生成诊断或决定是否拨打 911。
 
 ## 学习记录与限制
-解释与修改记录只存在本浏览器 localStorage。独立题仍是有选项的即时迁移检查，不等同于长期保持或真实急救表现。原型没有物理操作模拟、证书、云同步或多人游戏。
+行动、解释（首次与修改后）、重试记录只存在本浏览器 localStorage（键名 `just-my-luck-v5`）。章末三道独立题是有选项的即时迁移检查，不等同于长期保持或真实急救表现。原型没有物理操作模拟、证书、云同步或多人游戏。
+
+## Git
+本文件夹已用 Git 管理。改动前先 `git pull`，改完 `git add -A && git commit -m "说明" && git push`。Live Share 不是版本备份。

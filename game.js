@@ -25,11 +25,10 @@ const campus = [
   { id: "field", label: "Athletic Field", x: 74, y: 89, zone: [53, 64, 96, 88], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." }
 ];
 
-const scenes = window.CASES;
 
 const app = document.querySelector("#app");
 const announcement = document.querySelector("#announcement");
-const storeKey = "just-my-luck-prototype-v4";
+const storeKey = "just-my-luck-v5";
 const asset = (name) => globalThis.embeddedImages?.[name] ?? "assets/" + name;
 const freshProfile = () => ({
   screen: "account",
@@ -39,7 +38,12 @@ const freshProfile = () => ({
   visited: [],
   completed: [],
   positions: { town: { x: 49, y: 62 }, campus: { x: 49, y: 91 } },
-  story: null
+  story: null,
+  day: 0,          // index into GAME.schedule of the next segment
+  memory: [],      // memory flags kept across the day
+  endings: {},     // last ending per case
+  scrapbook: {},   // notebook pages per case
+  checkAnswers: null
 });
 
 let state = freshProfile();
@@ -179,7 +183,7 @@ function mapView(kind) {
       <div class="map-heading">
         <section class="section-title"><p class="eyebrow">${inTown ? "TOWN MAP" : "CHAPTER 01 · MONDAY"}</p>
           <h1>${inTown ? "Morningside" : "Morningside High"}</h1>
-          <p>${inTown ? "Walk around town or head to school." : "Play the school day: classroom → cafeteria → gym. Other locations are previews."}</p>
+          <p>${inTown ? "Walk around town or head to school." : "Follow the school day: classroom → cafeteria → gym. Other locations are previews."}</p>
         </section>
         ${!inTown ? '<button class="secondary" data-action="town">Back to town</button>' : ""}
       </div>
@@ -207,10 +211,7 @@ function mapView(kind) {
           ${inTown ? `<div class="guide-top"><p class="eyebrow">PLAYABLE CHAPTER</p><h2>A Day at School</h2>
             <p>Spirit Week is underway. See what happens when Monday goes off script.</p>
             <button type="button" class="primary full" data-place="school">Enter school</button></div>`
-          : `<div class="guide-top"><p class="eyebrow">YOUR EXPLORATION</p>
-            <h2>${visited}<span class="progress-total"> / ${campus.length}</span></h2>
-            <div class="progress-track" role="progressbar" aria-label="Explored campus locations" aria-valuenow="${visited}" aria-valuemax="${campus.length}"><span style="width:${visited / campus.length * 100}%"></span></div>
-            <p>Three playable cases. Complete them in order or replay from any case. Feedback uses authored rules, without an AI connection.</p></div>`}
+          : upNextCard()}
           <ul class="place-list" aria-label="${inTown ? "Town locations" : "Campus locations"}">
             ${(inTown ? places.filter((place) => place.id !== "school") : places).map((place) => {
               const lit = !inTown && state.visited.includes(place.id);
@@ -226,84 +227,538 @@ function mapView(kind) {
     </main>`;
 }
 
-function reasoningPrompt(scene, reason) {
-  // Routing only: no claim that keyword detection establishes understanding.
-  const t=reason.toLowerCase();
-  if(t.length<25) return "Add a visible clue and explain how your action addresses it. A short answer alone does not show the connection.";
-  if(/\b(not|never|avoid|don't|do not|不能|不要)\b|不要|不能/.test(t)) return "You mentioned avoiding an action. Explain what harm it could cause and what you would do instead.";
-  if(/because|so that|prevent|reduce|protect|因为|防止|减少/.test(t)) return "You gave a cause-and-effect explanation. Compare it with the care principle below and check whether the scene supports it.";
-  if(/help|teacher|coach|nurse|911|老师|护士/.test(t)) return "You identified support. Explain what you would do immediately yourself and which signs you would report.";
-  return "Connect one observed clue to your chosen action and the outcome you expect. This preset coach cannot verify the meaning of every answer.";
+/* =====================================================================
+   v5 story engine (owner: interaction team). Content lives in cases.js.
+   Order of one action (docs/GAME_DESIGN_v5.md, “状态模型”):
+   confirm → advance delegations → apply effects / safety rules →
+   beat +1 and timed events → choose next node → show → save.
+   ===================================================================== */
+
+const verbs = GAME.verbs;
+const segmentOf = (id) => GAME.segments[id];
+const runSeg = () => segmentOf(state.story.seg);
+const runNode = () => runSeg().nodes?.[state.story.node];
+const nextScheduled = () => GAME.schedule[state.day];
+const caseSegments = GAME.schedule.filter((id) => segmentOf(id).kind === "case");
+const segmentForPlace = (placeId) => GAME.schedule.find((id) => segmentOf(id).mapPlace === placeId);
+const ENDING_NAMES = { good: "You Made a Difference", recovered: "Back on Track", bad: "Someone Had to Step In" };
+
+/* ---------- conditions and lines ---------- */
+
+function holds(test) {
+  if (!test) return true;
+  if (Array.isArray(test)) return test.every(holds);
+  const negate = test.startsWith("!");
+  const body = negate ? test.slice(1) : test;
+  const [kind, value] = body.split(/:(.*)/s);
+  const run = state.story || {};
+  let result = false;
+  if (kind === "flag") result = Boolean(run.flags?.[value]);
+  else if (kind === "clue") result = Boolean(run.clues?.includes(value));
+  else if (kind === "memory") result = state.memory.includes(value) || Boolean(run.memory?.includes(value));
+  else if (kind === "ending") {
+    const [segId, ending] = value.split("=");
+    result = state.endings[segId] === ending;
+  }
+  return negate ? !result : result;
 }
-function coachView(scene, reflection) {
- const c=scene.choices[reflection.choice], independent=scene.phase==='Independent check';
- return `<section class="story-dialogue coach-dialogue" aria-label="Reflection coach">
- <div class="speaker">Reflection Coach <span class="coach-mode">Preset · offline</span></div>
- <p class="coach-choice"><strong>Your planned action</strong> ${escapeHtml(c.label)}</p>
- ${reflection.submitted ? `<p><strong>Your reason</strong> ${escapeHtml(reflection.reason)}</p>
- <div class="choice-feedback ${c.proceed?'proceed':'retry'}"><h2>${independent?'Check and compare':c.proceed?'Compare your reasoning':'Pause and revise'}</h2>
- <p>${escapeHtml(c.feedback)}</p><p>${escapeHtml(reasoningPrompt(scene,reflection.reason))}</p>
- <p><strong>Care principle:</strong> ${escapeHtml(scene.principle)}</p>
- <div class="dialogue-actions"><button class="secondary" data-action="revise-reason">Revise explanation</button>
- ${!independent&&!c.proceed?'<button id="coach-next" class="primary" data-action="retry">Choose again</button>':`<button id="coach-next" class="primary" data-action="advance">${independent?'Continue to outcome':'Continue care'}</button>`}</div></div>`:
- `<form id="reflection-form"><p id="coach-question">${escapeHtml(scene.question)}</p>
- <label for="reflection-reason">Explain your choice in your own words</label>
- <textarea id="reflection-reason" rows="3" maxlength="600" required placeholder="I noticed… so I would… because…">${escapeHtml(reflection.reason)}</textarea>
- <p class="fine">The simulation is paused. In a real emergency, act promptly and get help; do not wait to type an explanation.</p>
- <div class="dialogue-actions"><button type="button" class="secondary" data-action="retry">Change action</button><button type="submit" class="primary">${independent?'Submit independent answer':'Compare with coach'}</button></div></form>`}</section>`;
+
+function resolveLines(lines = []) {
+  return lines.filter((line) => holds(line.if)).map((line) => line.habit === undefined ? { ...line }
+    : { who: "you", text: HABITS[state.avatar]?.[line.habit] || "Okay. Think." });
+}
+
+function speakerName(who) {
+  if (who === "you") return playerName();
+  return CAST[who]?.name ?? who;
+}
+
+function lineHtml(line) {
+  if (line.who === "narrator") return `<p class="feed-line narrator${line.tone ? " " + line.tone : ""}">${escapeHtml(line.text)}</p>`;
+  const isYou = line.who === "you";
+  return `<div class="feed-line${isYou ? " you" : ""}${line.tone ? " " + line.tone : ""}">
+    <span class="feed-speaker">${escapeHtml(speakerName(line.who))}${isYou ? ' <span class="voice-label">Inner voice</span>' : ""}</span>
+    <span class="feed-text">${escapeHtml(line.text)}</span></div>`;
+}
+
+/* Image or placeholder. Visual team fills CLUE_IMAGES[id].file. */
+function clueImageHtml(id, extraClass = "") {
+  const entry = CLUE_IMAGES[id];
+  if (!entry) return "";
+  if (entry.file) return `<figure class="clue-image ${extraClass}"><img src="${asset(entry.file)}" alt="${escapeHtml(entry.alt)}"></figure>`;
+  return `<figure class="clue-image placeholder ${extraClass}" data-image-id="${id}">
+    <div class="placeholder-box" aria-hidden="true"><span>${id}</span><small>${entry.kind} image · design pending</small></div>
+    <figcaption>${escapeHtml(entry.alt)}</figcaption></figure>`;
+}
+
+/* ---------- starting, moving, saving a checkpoint ---------- */
+
+function startSegment(id) {
+  const seg = segmentOf(id);
+  state.story = {
+    seg: id, node: null, beat: 0, flags: {}, clues: [], memory: [], stickers: [],
+    status: seg.status?.value || "", image: null, feed: [], used: [],
+    unresolved: [], warned: [], unsafeStreak: 0, hadWarning: false,
+    delegations: [], fired: [], history: [], checkpoint: null,
+    verb: null, pending: null, explain: null, ended: null, quiz: null
+  };
+  if (seg.mapPlace) rememberLocation(seg.mapPlace);
+  if (seg.kind === "check") state.story.quiz = { index: 0, picked: null, answers: [] };
+  else goToNode(seg.start);
+  goTo("story");
+}
+
+function snapshot(run) {
+  const { checkpoint, history, ...rest } = run;
+  return JSON.stringify(rest);
+}
+
+function goToNode(id, carry = []) {
+  const run = state.story;
+  if (id === "END") return finishInterlude();
+  const node = runSeg().nodes[id];
+  run.node = id;
+  run.verb = null;
+  run.pending = null;
+  run.explain = node.type === "explain" ? { action: null, clue: null, text: "", stage: "pick", revised: false } : null;
+  run.feed = [...carry, ...resolveLines(node.lines)];
+  if (node.image) run.image = node.image;
+  if (node.fire) run.feed.push(...fireTrigger(node.fire));
+  if (node.checkpoint) run.checkpoint = snapshot(run);
+  if (node.type === "end") finishCase();
+}
+
+/* ---------- options ---------- */
+
+const optionKey = (index) => `${state.story.node}#${index}`;
+
+function visibleOptions() {
+  const node = runNode();
+  return (node?.options || []).map((option, index) => ({ option, index }))
+    .filter(({ option, index }) => holds(option.if) && !(option.once && state.story.used.includes(optionKey(index))));
+}
+
+function choose(index) {
+  const option = runNode().options[index];
+  const seg = runSeg();
+  if (seg.kind === "case" && verbs[option.verb]?.beat) {
+    state.story.pending = index;
+    persist();
+    render(true);
+    document.querySelector("#confirm-action")?.focus({ preventScroll: true });
+    return;
+  }
+  perform(index);
+}
+
+function perform(index) {
+  const run = state.story;
+  const option = runNode().options[index];
+  const costsBeat = runSeg().kind === "case" && Boolean(verbs[option.verb]?.beat);
+  run.pending = null;
+  run.verb = null;
+  run.history.push({ node: run.node, verb: option.verb, label: option.label, safety: option.safety || "safe", beat: run.beat });
+  if (option.once) run.used.push(optionKey(index));
+
+  // Friends finish what they were doing before anything new is added.
+  const out = tickDelegations();
+
+  if (option.safety === "unsafe") {
+    const hazard = option.hazard;
+    if (run.warned.includes(hazard) && run.unresolved.includes(hazard)) return badEnding(option);
+    if (!run.warned.includes(hazard)) run.warned.push(hazard);
+    if (!run.unresolved.includes(hazard)) run.unresolved.push(hazard);
+    run.unsafeStreak = 1;
+    run.hadWarning = true;
+    out.unshift(...resolveLines(option.warning).map((line) => ({ ...line, tone: "warn" })));
+    out.push(...afterBeat(costsBeat));
+    return settle(out);
+  }
+
+  if (option.safety === "unsuitable") {
+    out.unshift(...resolveLines(option.reply).map((line) => ({ ...line, tone: "note" })));
+    out.push(...afterBeat(costsBeat));
+    return settle(out);
+  }
+
+  applyEffects(option.effects);
+  (option.resolves || []).forEach((hazard) => {
+    if (run.unresolved.includes(hazard)) run.unresolved = run.unresolved.filter((h) => h !== hazard);
+  });
+  if (!run.unresolved.length) run.unsafeStreak = 0;
+  out.unshift(...resolveLines(option.reply));
+  out.push(...afterBeat(costsBeat));
+  return settle(out, option.next);
+}
+
+/* Show the results, then move on if a node is finished. */
+function settle(out, next) {
+  const run = state.story;
+  const advance = runNode()?.advance;
+  const target = next || (advance && advance.when.every((flag) => run.flags[flag]) ? advance.next : null);
+  if (target) goToNode(target, out);
+  else run.feed.push(...out);
+  persist();
+  render(true);
+  const last = [...document.querySelectorAll(".feed-line")].pop();
+  if (last) announce(last.textContent.replace(/\s+/g, " ").trim());
+}
+
+function applyEffects(effects = {}) {
+  const run = state.story;
+  (effects.flags || []).forEach((flag) => { run.flags[flag] = true; });
+  (effects.clues || []).forEach((clue) => { if (!run.clues.includes(clue)) run.clues.push(clue); });
+  (effects.memory || []).forEach((item) => { if (!run.memory.includes(item)) run.memory.push(item); });
+  if (effects.sticker && !run.stickers.includes(effects.sticker)) run.stickers.push(effects.sticker);
+  if (effects.status) run.status = effects.status;
+  if (effects.image) run.image = effects.image;
+  if (effects.delegate) {
+    const { who, task, beats = 1, done = {} } = effects.delegate;
+    run.delegations.push({ who, task, left: beats, done, finished: false });
+    if (run.delegations.length >= 2 && runSeg().kind === "case") {
+      applyEffects({ sticker: "teamCaptain", memory: ["c3_teamSplit"] });
+    }
+  }
+}
+
+function tickDelegations() {
+  const out = [];
+  state.story.delegations.filter((d) => !d.finished).forEach((d) => {
+    d.left -= 1;
+    if (d.left > 0) return;
+    d.finished = true;
+    applyEffects({ flags: d.done.flags });
+    out.push(...resolveLines(d.done.lines));
+  });
+  return out;
+}
+
+function afterBeat(costsBeat) {
+  if (!costsBeat) return [];
+  const run = state.story;
+  run.beat += 1;
+  const out = [];
+  (runSeg().triggers || []).forEach((trigger) => {
+    if (run.beat >= trigger.atBeat) out.push(...fireTrigger(trigger.id));
+  });
+  return out;
+}
+
+function fireTrigger(id) {
+  const run = state.story;
+  if (run.fired.includes(id)) return [];
+  const trigger = (runSeg().triggers || []).find((t) => t.id === id);
+  if (!trigger) return [];
+  run.fired.push(id);
+  applyEffects(trigger.effects);
+  return resolveLines(trigger.lines).map((line) => ({ ...line, tone: "event" }));
+}
+
+/* “Wait a moment” while friends are busy: costs a beat, nothing else. */
+function waitBeat() {
+  const out = tickDelegations();
+  out.unshift({ who: "narrator", text: "You wait a moment." });
+  out.push(...afterBeat(true));
+  state.story.history.push({ node: state.story.node, verb: "WAIT", label: "Wait", safety: "safe", beat: state.story.beat });
+  settle(out);
+}
+
+/* ---------- endings ---------- */
+
+function badEnding(option) {
+  const run = state.story;
+  const seg = runSeg();
+  run.history.push({ node: run.node, event: "bad-ending", hazard: option.hazard });
+  run.ended = { type: "bad", what: option.badText, hint: option.hint, text: seg.endings.bad.text, showHint: false };
+  persist();
+  render(true);
+}
+
+function finishCase() {
+  const run = state.story;
+  const id = run.seg;
+  const seg = runSeg();
+  const type = run.hadWarning ? "recovered" : "good";
+  if (type === "recovered" && !run.stickers.includes("courseCorrect")) run.stickers.push("courseCorrect");
+  run.memory.forEach((item) => { if (!state.memory.includes(item)) state.memory.push(item); });
+  state.endings[id] = type;
+  state.scrapbook[id] = { ending: type, stickers: [...run.stickers], history: run.history.length };
+  if (!state.completed.includes(seg.mapPlace)) state.completed.push(seg.mapPlace);
+  const firstTime = nextScheduled() === id;
+  if (firstTime) state.day += 1;
+  run.ended = { type, firstTime };
+  run.feed = [...run.feed, ...resolveLines(seg.endings[type].lines)];
+}
+
+function finishInterlude() {
+  const run = state.story;
+  run.memory.forEach((item) => { if (!state.memory.includes(item)) state.memory.push(item); });
+  if (nextScheduled() === run.seg) state.day += 1;
+  continueDay();
+}
+
+function retryCheckpoint() {
+  const run = state.story;
+  const saved = JSON.parse(run.checkpoint);
+  state.story = { ...saved, history: [...run.history, { event: "retry-from-checkpoint", node: saved.node }], checkpoint: run.checkpoint, ended: null };
+  persist();
+  render(true);
+}
+
+/* After a segment: interludes and the final check play straight on;
+   cases are reached by walking there on the campus map. */
+function continueDay() {
+  const next = nextScheduled();
+  if (!next) { state.story = null; goTo("chapter-end"); return; }
+  const seg = segmentOf(next);
+  if (seg.kind === "case") { state.story = null; goTo("campus"); announce(`Up next: ${seg.label}, ${seg.time}`); return; }
+  startSegment(next);
+}
+
+/* ---------- views ---------- */
+
+function storyHeading(seg, run) {
+  const caseInfo = seg.kind === "case" ? ` · Case ${seg.caseNo + 1} of ${caseSegments.length}` : "";
+  return `<div class="story-heading">
+    <div class="section-title"><p class="eyebrow">${escapeHtml(seg.label)} · ${seg.time}${caseInfo}</p>
+      <h1>${escapeHtml(run.ended ? ENDING_NAMES[run.ended.type] : seg.title)}</h1></div>
+    <button type="button" class="secondary" data-action="leave-story">Campus map</button>
+  </div>`;
+}
+
+function sidePanel(seg, run) {
+  if (seg.kind !== "case") return "";
+  const busy = Object.fromEntries(run.delegations.filter((d) => !d.finished).map((d) => [d.who, d.task]));
+  return `<aside class="play-side" aria-label="Situation">
+    <section class="status-box" aria-live="polite">
+      <p class="eyebrow">${escapeHtml(seg.status.label)}</p>
+      <p class="status-value">${escapeHtml(run.status)}</p>
+      <p class="beat-count">Beat ${run.beat}</p>
+    </section>
+    <section class="cast-box"><p class="eyebrow">People here</p>
+      <ul>${seg.cast.map((who) => `<li><span class="cast-name">${escapeHtml(CAST[who].name)}</span>
+        <span class="cast-task">${escapeHtml(busy[who] ? busy[who] + "…" : CAST[who].role)}</span></li>`).join("")}</ul>
+    </section>
+  </aside>`;
+}
+
+function actionArea(seg, run) {
+  const node = runNode();
+  if (node.continueTo) {
+    return `<div class="dialogue-actions"><button class="primary" id="continue-btn" data-action="continue-node">Continue</button></div>`;
+  }
+  const options = visibleOptions();
+  if (run.pending !== null) {
+    const option = node.options[run.pending];
+    return `<div class="confirm-box" role="group" aria-label="Confirm action">
+      <p><strong>${escapeHtml(verbs[option.verb].label)}:</strong> ${escapeHtml(option.label)}</p>
+      <div class="dialogue-actions"><button class="secondary" data-action="cancel-pending">Back</button>
+        <button class="primary" id="confirm-action" data-action="confirm-pending">Do it</button></div></div>`;
+  }
+  const groups = {};
+  options.forEach((item) => { (groups[item.option.verb] ||= []).push(item); });
+  const verbOrder = [...(seg.verbs || []), ...Object.keys(groups).filter((v) => !(seg.verbs || []).includes(v))]
+    .filter((v) => groups[v]);
+  const waiting = seg.kind === "case" && run.delegations.some((d) => !d.finished);
+  const optionButtons = (items) => `<div class="choice-list">${items.map(({ option, index }) =>
+    `<button class="choice" data-choice="${index}">${escapeHtml(option.label)}</button>`).join("")}</div>`;
+
+  // Interludes, phone calls and single-verb moments show their choices directly.
+  if (seg.kind !== "case" || node.mode === "call" || verbOrder.length === 1) {
+    return `<section class="decision" aria-label="Your move">${optionButtons(options)}</section>`;
+  }
+  const open = run.verb && groups[run.verb] ? run.verb : null;
+  return `<section class="decision" aria-label="Your move">
+    <div class="verb-bar" role="toolbar" aria-label="Actions">
+      ${verbOrder.map((v) => `<button class="verb${open === v ? " active" : ""}" data-verb="${v}" aria-pressed="${open === v}">
+        ${escapeHtml(verbs[v].label)} <span class="verb-count">${groups[v].length}</span></button>`).join("")}
+      ${waiting ? '<button class="verb wait" data-action="wait">Wait a moment</button>' : ""}
+    </div>
+    ${open ? `<h2 class="verb-heading">${escapeHtml(verbs[open].label)}${verbs[open].beat ? ' <span class="beat-note">takes a beat</span>' : ""}</h2>${optionButtons(groups[open])}`
+      : '<p class="fine verb-hint">Pick an action type to see what you can do.</p>'}
+  </section>`;
+}
+
+function explainArea(node, run) {
+  const ex = run.explain;
+  const pickedAction = node.actions.find((a) => a.id === ex.action);
+  const pickedClue = node.clues.find((c) => c.id === ex.clue);
+  const chips = (items, kind, current) => items.map((item) => {
+    const noticed = kind === "clue" && (item.always || run.clues.includes(item.id));
+    return `<button type="button" class="chip${current === item.id ? " picked" : ""}" data-explain-${kind}="${item.id}"
+      aria-pressed="${current === item.id}">${escapeHtml(item.label)}${noticed && !item.always ? ' <span class="noticed">noticed</span>' : ""}</button>`;
+  }).join("");
+  const asked = `<div class="explain-ask">${lineHtml({ who: node.asker, text: node.question })}
+    <p class="fine">Story paused. In a real emergency, act first — don't stop to explain.</p></div>`;
+  if (ex.stage === "pick") {
+    return `${asked}<form id="explain-form" class="explain-form">
+      <p class="sentence">I would <strong>${pickedAction ? escapeHtml(pickedAction.label) : "___"}</strong>
+        because I noticed <strong>${pickedClue ? escapeHtml(pickedClue.label) : "___"}</strong>.</p>
+      <fieldset><legend>I would…</legend><div class="chip-row">${chips(node.actions, "action", ex.action)}</div></fieldset>
+      <fieldset><legend>because I noticed…</legend><div class="chip-row">${chips(node.clues, "clue", ex.clue)}</div></fieldset>
+      <label for="explain-text">In your own words (optional)</label>
+      <textarea id="explain-text" rows="2" maxlength="400">${escapeHtml(ex.text)}</textarea>
+      <div class="dialogue-actions"><button type="submit" class="primary"${ex.action && ex.clue ? "" : " disabled"}>Answer</button></div>
+    </form>`;
+  }
+  const response = ex.response;
+  const replyLine = response.who ? lineHtml({ who: response.who, text: response.text })
+    : lineHtml({ who: "reflect", text: response.coach });
+  if (ex.stage === "feedback") {
+    return `${asked}<div class="explain-result">${replyLine}
+      <div class="dialogue-actions">
+        <button class="secondary" data-action="explain-keep">Keep my answer</button>
+        <button class="primary" data-action="explain-revise">Change my answer</button></div></div>`;
+  }
+  return `${asked}<div class="explain-result">${replyLine}
+    <div class="choice-feedback proceed"><p><strong>Care principle:</strong> ${escapeHtml(node.principle)}</p></div>
+    <div class="dialogue-actions"><button class="primary" id="continue-btn" data-action="explain-continue">Continue</button></div></div>`;
+}
+
+function submitExplain() {
+  const run = state.story;
+  const node = runNode();
+  const ex = run.explain;
+  const response = node.responses.find((r) => r.action === ex.action && r.clue === ex.clue)
+    || node.responses.find((r) => r.action === ex.action && !r.clue)
+    || node.responses.find((r) => r.action === ex.action)
+    || { coach: "Name one detail you noticed and connect it to what you'd do next." };
+  run.history.push({ node: run.node, explain: true, action: ex.action, clue: ex.clue, text: ex.text, revised: ex.revised });
+  ex.response = response;
+  ex.stage = response.who || ex.revised ? "done" : "feedback";
+  persist();
+  render(true);
+  document.querySelector(".explain-result button.primary")?.focus({ preventScroll: true });
+}
+
+function endingArea(seg, run) {
+  const end = run.ended;
+  if (end.type === "bad") {
+    return `<section class="ending bad">
+      <p class="eyebrow">THIS RUN OF THE SIMULATION DIDN'T REACH SAFE CARE</p>
+      <p class="ending-what"><strong>What happened:</strong> ${escapeHtml(end.what)}</p>
+      <p>${escapeHtml(end.text)}</p>
+      ${end.showHint ? `<div class="choice-feedback"><p><strong>Hint:</strong> ${escapeHtml(end.hint)}</p></div>` : ""}
+      <div class="dialogue-actions">
+        ${end.showHint ? "" : '<button class="secondary" data-action="show-hint">Show one hint</button>'}
+        <button class="secondary" data-action="leave-story">Campus map</button>
+        <button class="primary" data-action="retry-checkpoint">Retry from checkpoint</button>
+      </div></section>`;
+  }
+  const page = state.scrapbook[run.seg];
+  const endingData = seg.endings[end.type];
+  return `<section class="ending ${end.type}">
+    <div class="feed">${run.feed.map(lineHtml).join("")}</div>
+    <div class="notebook-page">
+      <p class="eyebrow">SPIRIT WEEK NOTEBOOK · NEW PAGE</p>
+      ${clueImageHtml(endingData.image, "photo")}
+      ${stickerRow(page.stickers)}
+      <h2>Care card</h2>
+      <ol class="care-card">${seg.careCard.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol>
+      <p class="fine">Simulated decision practice. It doesn't certify physical first-aid skills.</p>
+    </div>
+    <div class="dialogue-actions">
+      <button class="secondary" data-action="replay">Replay case</button>
+      <button class="primary" id="continue-btn" data-action="continue-day">${end.firstTime ? "Continue the day" : "Campus map"}</button>
+    </div></section>`;
+}
+
+function stickerRow(ids = []) {
+  if (!ids.length) return "";
+  return `<ul class="sticker-row" aria-label="Stickers">${ids.map((id) => `<li class="sticker">
+    <strong>${escapeHtml(STICKERS[id].label)}</strong><span>${escapeHtml(STICKERS[id].text)}</span></li>`).join("")}</ul>`;
+}
+
+function quizArea(seg, run) {
+  const quiz = run.quiz;
+  if (quiz.index >= seg.questions.length) {
+    const correct = quiz.answers.filter((a) => a.correct).length;
+    return `<section class="quiz-done"><p>You chose the safest response in ${correct} of ${seg.questions.length} new situations.</p>
+      <p class="fine">These are quick transfer checks with options. They don't measure long-term memory or real-world performance.</p>
+      <div class="dialogue-actions"><button class="primary" id="continue-btn" data-action="quiz-finish">Finish the day</button></div></section>`;
+  }
+  const q = seg.questions[quiz.index];
+  const picked = quiz.picked;
+  return `<section class="quiz">
+    ${quiz.index === 0 ? `<p class="feed-line narrator">${escapeHtml(seg.intro)}</p>` : ""}
+    <p class="eyebrow">Situation ${quiz.index + 1} of ${seg.questions.length}</p>
+    <h2>${escapeHtml(q.text)}</h2>
+    <div class="choice-list">${q.options.map((o, i) => `<button class="choice${picked === i ? (o.correct ? " right" : " wrong") : ""}"
+      data-quiz="${i}" ${picked !== null ? "disabled" : ""}>${escapeHtml(o.label)}</button>`).join("")}</div>
+    ${picked !== null ? `<div class="choice-feedback ${q.options[picked].correct ? "proceed" : ""}">
+      <p><strong>${q.options[picked].correct ? "Safest choice." : "Not the safest choice."}</strong> ${escapeHtml(q.feedback)}</p></div>
+      <div class="dialogue-actions"><button class="primary" id="continue-btn" data-action="quiz-next">Next</button></div>` : ""}
+  </section>`;
 }
 
 function storyView() {
-  const { root, step, ended, reflection } = state.story;
-  const scene = scenes[root][step];
-  const place = findPlace(scene.at);
-  const title = findPlace(root).title;
-  const isPlayer = scene.speaker === "You";
+  const run = state.story;
+  const seg = runSeg();
+  const node = runNode();
+  let body;
+  if (seg.kind === "check") body = quizArea(seg, run);
+  else if (run.ended) body = endingArea(seg, run);
+  else body = `${run.image ? clueImageHtml(run.image) : ""}
+    <div class="feed${node.mode === "call" ? " phone" : ""}">${node.mode === "call" ? '<p class="eyebrow">ON THE PHONE · 911</p>' : ""}${run.feed.map(lineHtml).join("")}</div>
+    ${node.type === "explain" ? explainArea(node, run) : actionArea(seg, run)}`;
   return `${header('<button class="crumb" data-action="leave-story">Campus map</button><span class="crumb-divider">/</span><span>Story</span>')}
-    <main id="main" tabindex="-1" class="shell story-screen">
-      <div class="story-heading">
-        <div class="section-title"><p class="eyebrow">${escapeHtml(place.label)} · ${place.time} · ${escapeHtml(scene.phase||"Story & care card")}</p><h1>${ended ? "That's a wrap." : reflection ? "Explain your choice" : title}</h1></div>
-        <button type="button" class="secondary" data-action="leave-story">${ended ? "Campus map" : "Exit to campus"}</button>
-      </div>
-      <article class="story-card${ended ? " ended" : ""}">
-        <div class="story-art art-${place.art}">
-          <img src="${asset(`scene-${place.art}.jpg`)}" alt="">
-          <div class="scene-chip"><span aria-hidden="true">✦</span> ${place.label}</div>
-          <div class="story-steps" aria-label="Story step ${step + 1} of ${scenes[root].length}">
-            ${scenes[root].map((_, i) => `<i class="${i <= step ? "active" : ""}"></i>`).join("")}
-          </div>
+    <main id="main" tabindex="-1" class="shell story-screen v5">
+      ${storyHeading(seg, run)}
+      <article class="story-card${run.ended ? " ended" : ""}">
+        <div class="story-art art-${seg.art}">
+          <img src="${asset(`scene-${seg.art}.jpg`)}" alt="">
+          <div class="scene-chip"><span aria-hidden="true">✦</span> ${escapeHtml(seg.label)}</div>
         </div>
-        ${ended ? `<div class="story-dialogue debrief">
-          <p class="eyebrow">STORY COMPLETE</p>
-          <h2>${title}</h2>
-          <p>${scene.recap || "You have completed this case."}<p>Decision attempts: ${state.story.history?.length||0}. Text is saved for reflection, not automatically graded for understanding.</p></p>
-          <div class="dialogue-actions"><button class="secondary" data-action="replay">Replay story</button>
-            <button class="primary" data-action="next-case">${root==="gym"?"Finish school day":"Next school case"}</button><button class="secondary" data-action="leave-story">Campus map</button></div>
-        </div>` : reflection ? coachView(scene, reflection) : `<div class="story-dialogue">
-          <div class="story-line${isPlayer ? " player-line" : ""}">
-            ${isPlayer ? `<div class="player-portrait" style="--portrait-tint:${chosenAvatar().tint}">
-              <img src="${asset(`figure-${state.avatar}.jpg`)}" alt="">
-            </div>` : ""}
-            <div class="story-message${isPlayer ? " player-bubble" : ""}">
-              <div class="speaker"><span>${escapeHtml(isPlayer ? playerName() : scene.speaker)}</span>
-                ${isPlayer ? '<span class="voice-label">Inner voice</span>' : ""}</div>
-              <p class="dialogue-copy">${scene.text}</p>
-            </div>
-          </div>
-          ${scene.choices ? `<section class="decision" aria-label="Make a decision">
-            <h2>What do you do?</h2>
-            <div class="choice-list">${scene.choices.map((choice, index) =>
-              `<button class="choice" data-choice="${index}">${choice.label}</button>`).join("")}</div>
-          </section>` : `<div class="dialogue-actions"><button class="primary" data-action="advance">${scene.action}</button></div>`}
-        </div>`}
+        <div class="play-grid${seg.kind === "case" && !run.ended ? "" : " single"}">
+          ${run.ended ? "" : sidePanel(seg, run)}
+          <section class="play-main">${body}</section>
+        </div>
       </article>
-      <details class="care-sources"><summary>Care sources & demo limits</summary><p>Educational decision practice for U.S. grades 9–12. No diagnosis, certification or physical-skill assessment. Feedback is authored and routed by simple text patterns; it does not prove comprehension. No account server or external AI call. Progress and typed explanations stay in this browser.</p><p><a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/burns" target="_blank" rel="noopener">American Red Cross: burns</a> · <a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/fractures" target="_blank" rel="noopener">American Red Cross: fractures</a> · <a href="https://www.mayoclinic.org/first-aid/first-aid-cuts/basics/art-20056711" target="_blank" rel="noopener">Mayo Clinic: cuts</a> · <a href="https://www.cdc.gov/tetanus/hcp/clinical-guidance/index.html" target="_blank" rel="noopener">CDC: tetanus</a></p></details>
+      <details class="care-sources"><summary>Care sources & demo limits</summary><p>Educational decision practice for U.S. grades 9–12. No diagnosis, certification or physical-skill assessment. Feedback is authored; no AI connection. Progress stays in this browser.</p><p><a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/burns" target="_blank" rel="noopener">American Red Cross: burns</a> · <a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/fractures" target="_blank" rel="noopener">American Red Cross: fractures</a> · <a href="https://www.mayoclinic.org/first-aid/first-aid-cuts/basics/art-20056711" target="_blank" rel="noopener">Mayo Clinic: cuts and scrapes</a> · <a href="https://www.cdc.gov/tetanus/hcp/clinical-guidance/index.html" target="_blank" rel="noopener">CDC: wound management and tetanus</a></p></details>
     </main>`;
+}
+
+function chapterEndView() {
+  return `${header("<span>Chapter 01 complete</span>")}
+    <main id="main" tabindex="-1" class="shell story-screen v5">
+      <div class="story-heading"><div class="section-title"><p class="eyebrow">CHAPTER 01 COMPLETE</p><h1>Monday Survived!</h1></div></div>
+      <article class="story-card"><div class="play-main chapter-end">
+        <p class="dialogue-copy">Three activities. Three unexpected emergencies. Definitely not the Monday you planned.</p>
+        ${notebookHtml()}
+        <p class="feed-line narrator">Next time: somewhere quiet. Somewhere nothing could possibly go wrong. Right?</p>
+        <div class="dialogue-actions"><button class="secondary" data-action="town">Town map</button>
+          <button class="primary" data-action="campus">Campus map</button></div>
+      </div></article>
+    </main>`;
+}
+
+function notebookHtml() {
+  const pages = caseSegments.filter((id) => state.scrapbook[id]);
+  if (!pages.length) return '<p>Your Spirit Week notebook is empty. Finish a case to add a page.</p>';
+  return `<div class="notebook">${pages.map((id) => {
+    const seg = segmentOf(id);
+    const page = state.scrapbook[id];
+    return `<section class="notebook-page">
+      <p class="eyebrow">${escapeHtml(seg.time)} · ${escapeHtml(seg.label)}</p>
+      <h2>${escapeHtml(seg.title)}</h2>
+      <p class="ending-tag ${page.ending}">${ENDING_NAMES[page.ending]}</p>
+      ${clueImageHtml(seg.endings[page.ending].image, "photo")}
+      ${stickerRow(page.stickers)}
+      <details><summary>Care card</summary><ol class="care-card">${seg.careCard.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol></details>
+    </section>`;
+  }).join("")}</div>`;
+}
+
+function showNotebook() {
+  openDialog(`<div class="dialog-inner notebook-dialog"><p class="eyebrow">SPIRIT WEEK NOTEBOOK</p>
+    <h2>${escapeHtml(playerName())}'s Monday</h2>${notebookHtml()}
+    <button class="primary full" data-action="close-modal">Close</button></div>`, "Spirit Week notebook");
 }
 
 function render(focusMain = false) {
   cancelWalk();
   if (state.screen === "story" && state.story) app.innerHTML = storyView();
+  else if (state.screen === "chapter-end") app.innerHTML = chapterEndView();
   else if (state.screen === "town" || state.screen === "campus") app.innerHTML = mapView(state.screen);
   else if (state.screen === "avatar") app.innerHTML = avatarView();
   else app.innerHTML = accountView();
@@ -375,37 +830,45 @@ function visitPlace(id) {
   if (!place) return;
   announce("Walking to " + place.label);
   walkTo(place.x, place.y, () => {
-    if (kind === "campus") { if(scenes[id]) startStory(id); else showPreview(place); }
-    else if (id === "school") goTo("campus");
-    else showPreview(place);
+    if (kind === "town") {
+      if (id !== "school") return showPreview(place);
+      if (state.day === 0) startSegment(GAME.schedule[0]);
+      else goTo("campus");
+      return;
+    }
+    const segId = segmentForPlace(id);
+    if (!segId) return showPreview(place);
+    if (nextScheduled() === segId || state.completed.includes(id)) startSegment(segId);
+    else showLater(segmentOf(segId));
   });
 }
 
 function rememberLocation(id) {
   if (!state.visited.includes(id)) state.visited.push(id);
   const place = findPlace(id);
-  state.positions.campus = { x: place.x, y: place.y + 2 };
+  if (place) state.positions.campus = { x: place.x, y: place.y + 2 };
 }
 
-function markComplete(id) {
-  if (!state.completed.includes(id)) state.completed.push(id);
+/* The next thing on the schedule, as shown on the campus map. */
+function upNextCard() {
+  const next = nextScheduled();
+  if (!next) return `<div class="guide-top"><p class="eyebrow">CHAPTER 01</p><h2>Monday survived</h2>
+    <p>Replay any case from the map, or open your notebook.</p>
+    <button type="button" class="secondary full" data-action="notebook">Open notebook</button></div>`;
+  const seg = segmentOf(next);
+  const where = seg.kind === "case" ? `Walk to the ${seg.label.toLowerCase()} or press the button.` : "";
+  return `<div class="guide-top"><p class="eyebrow">UP NEXT · ${seg.time}</p><h2>${escapeHtml(seg.title)}</h2>
+    <p>${escapeHtml(seg.label)}. ${where}</p>
+    <button type="button" class="primary full" data-action="continue-day-map">Continue the day</button>
+    <button type="button" class="secondary full" data-action="notebook">Open notebook</button></div>`;
 }
 
-function startStory(id) {
-  state.story = { root: id, step: 0, ended: false, reflection: null, history: [] };
-  rememberLocation(id);
-  goTo("story");
-}
-
-function advanceStory() {
- const st=state.story, seq=scenes[st.root], current=seq[st.step], r=st.reflection;
- if(current.choices&&(!r?.submitted||(!current.choices[r.choice].proceed&&current.phase!=='Independent check'))) return;
- const target=current.choices?current.choices[r.choice].next:current.next;
- st.reflection=null;
- let ni=target?seq.findIndex(x=>x.id===target):st.step+1;
- if(ni<0||ni>=seq.length||current.id==='debrief') {st.ended=true;markComplete(st.root);}
- else {st.step=ni;rememberLocation(seq[ni].at);}
- persist();render(true);
+function continueFromMap() {
+  const next = nextScheduled();
+  if (!next) return;
+  const seg = segmentOf(next);
+  if (seg.kind === "case") visitPlace(seg.mapPlace);
+  else startSegment(next);
 }
 
 function openDialog(content, label) {
@@ -424,6 +887,12 @@ function openDialog(content, label) {
 }
 
 function showPreview(place) {
+  if (state.screen === "campus") {
+    openDialog(`<div class="dialog-inner"><span class="soon-badge">Preview</span>
+      <h2>${escapeHtml(place.label)}</h2><p>Nothing happens here in Chapter 01. This spot is a preview.</p>
+      <button class="primary full" data-action="close-modal">Back to map</button></div>`, place.label + " preview");
+    return;
+  }
   const anchor = place.id === "home" ? "77% 21%" : place.id === "diner" ? "86% 69%" : "20% 75%";
   openDialog(`<div class="dialog-art" style="--anchor:${anchor};--art:url('${asset("town.jpg")}')"></div>
     <div class="dialog-inner"><span class="soon-badge">Coming Soon</span>
@@ -432,52 +901,108 @@ function showPreview(place) {
     </div>`, place.title + " chapter preview");
 }
 
+function showLater(seg) {
+  openDialog(`<div class="dialog-inner"><span class="soon-badge">Later today</span>
+    <h2>${escapeHtml(seg.title)}</h2><p>${escapeHtml(seg.time)}. Follow the school day first — check “Up next” on the map.</p>
+    <button class="primary full" data-action="close-modal">Back to map</button></div>`, seg.title + " later today");
+}
+
 function showProfile() {
   openDialog(`<div class="dialog-inner profile-dialog">
     <img src="${asset(`face-${state.avatar}.jpg`)}" alt=""><p class="eyebrow">PLAY PROFILE</p>
     <h2>${escapeHtml(playerName())}</h2>
-    <p>Account: ${escapeHtml(state.account)}<br>${state.visited.length} of ${campus.length} campus locations explored.</p>
-    <button class="primary full" data-action="edit-avatar">Change character</button>
+    <p>Account: ${escapeHtml(state.account)}<br>${Object.keys(state.scrapbook).length} of ${caseSegments.length} cases in your notebook.</p>
+    <button class="primary full" data-action="notebook">Open notebook</button>
+    <button class="secondary full" data-action="edit-avatar">Change character</button>
+    <button class="secondary full" data-action="reset-day">Restart the day</button>
     <button class="secondary full" data-action="close-modal">Close</button>
   </div>`, "Play profile");
 }
 
 const actions = {
   account: () => goTo("account"),
-  resume: () => goTo(state.names[state.avatar] ? "town" : "avatar"),
+  resume: () => goTo(state.names[state.avatar] ? (state.story ? "story" : "town") : "avatar"),
   town: () => goTo("town"),
-  "edit-avatar": () => goTo("avatar"),
+  campus: () => goTo("campus"),
+  "edit-avatar": () => { document.querySelector("#game-dialog")?.close(); goTo("avatar"); },
   profile: showProfile,
+  notebook: () => { document.querySelector("#game-dialog")?.close(); showNotebook(); },
   "close-modal": () => document.querySelector("#game-dialog")?.close(),
   "leave-story": () => goTo("campus"),
-  advance: advanceStory,
-  retry: () => {
-    state.story.reflection = null;
-    persist();
-    render(true);
-    document.querySelector(".choice")?.focus({ preventScroll: true });
+  "continue-day-map": continueFromMap,
+  "continue-day": () => {
+    const run = state.story;
+    if (run.ended?.firstTime) continueDay();
+    else { state.story = null; goTo("campus"); }
   },
-  "revise-reason": () => {state.story.reflection.submitted=false;persist();render(true);},
-  "next-case": () => {const next={classroom:'cafeteria',cafeteria:'gym'}[state.story.root];if(next)startStory(next);else goTo('campus');},
-  replay: () => startStory(state.story.root)
+  replay: () => startSegment(state.story.seg),
+  "retry-checkpoint": retryCheckpoint,
+  "show-hint": () => { state.story.ended.showHint = true; persist(); render(true); },
+  "confirm-pending": () => perform(state.story.pending),
+  "cancel-pending": () => { state.story.pending = null; persist(); render(true); },
+  wait: waitBeat,
+  "continue-node": () => { goToNode(runNode().continueTo); persist(); render(true); },
+  "explain-keep": () => { state.story.explain.stage = "done"; persist(); render(true); },
+  "explain-revise": () => {
+    Object.assign(state.story.explain, { stage: "pick", revised: true, action: null, clue: null });
+    persist(); render(true);
+  },
+  "explain-continue": () => { goToNode(runNode().next); persist(); render(true); },
+  "quiz-next": () => { const q = state.story.quiz; q.index += 1; q.picked = null; persist(); render(true); },
+  "quiz-finish": () => {
+    state.checkAnswers = state.story.quiz.answers;
+    if (nextScheduled() === state.story.seg) state.day += 1;
+    state.story = null;
+    goTo("chapter-end");
+  },
+  "reset-day": () => {
+    document.querySelector("#game-dialog")?.close();
+    if (!confirmReset()) return;
+    Object.assign(state, { day: 0, memory: [], endings: {}, scrapbook: {}, completed: [], visited: [], story: null, checkAnswers: null });
+    goTo("town");
+  }
 };
+
+/* A plain confirm keeps an accidental reset from wiping the notebook. */
+function confirmReset() {
+  return window.confirm("Restart Monday from homeroom? Your notebook will be cleared.");
+}
 
 app.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (button) {
-    if (button.dataset.action) actions[button.dataset.action]?.();
-    if (button.dataset.place) visitPlace(button.dataset.place);
-    if (button.dataset.avatar !== undefined) {
-      state.avatar = Number(button.dataset.avatar);
+    const d = button.dataset;
+    if (d.action) actions[d.action]?.();
+    if (d.place) visitPlace(d.place);
+    if (d.avatar !== undefined) {
+      state.avatar = Number(d.avatar);
       persist();
       render();
       document.querySelector(`[data-avatar="${state.avatar}"]`).focus();
     }
-    if (button.dataset.choice !== undefined) {
-      state.story.reflection = { choice: Number(button.dataset.choice), reason: "", submitted: false };
+    if (d.choice !== undefined) choose(Number(d.choice));
+    if (d.verb) {
+      state.story.verb = state.story.verb === d.verb ? null : d.verb;
       persist();
-      render(true);
-      document.querySelector("#reflection-reason")?.focus({ preventScroll: true });
+      render();
+      document.querySelector(`[data-verb="${d.verb}"]`)?.focus({ preventScroll: true });
+    }
+    if (d.explainAction || d.explainClue) {
+      const ex = state.story.explain;
+      if (d.explainAction) ex.action = d.explainAction;
+      if (d.explainClue) ex.clue = d.explainClue;
+      persist();
+      render();
+      document.querySelector(`[data-explain-${d.explainAction ? "action" : "clue"}="${d.explainAction || d.explainClue}"]`)?.focus({ preventScroll: true });
+    }
+    if (d.quiz !== undefined) {
+      const quiz = state.story.quiz;
+      const q = runSeg().questions[quiz.index];
+      quiz.picked = Number(d.quiz);
+      quiz.answers.push({ id: q.id, picked: quiz.picked, correct: Boolean(q.options[quiz.picked].correct) });
+      persist();
+      render();
+      document.querySelector("#continue-btn")?.focus({ preventScroll: true });
     }
     return;
   }
@@ -504,8 +1029,8 @@ app.addEventListener("keydown", (event) => {
 });
 
 app.addEventListener("input", (event) => {
-  if (event.target.id === "reflection-reason") {
-    state.story.reflection.reason = event.target.value;
+  if (event.target.id === "explain-text") {
+    state.story.explain.text = event.target.value;
     persist();
     return;
   }
@@ -518,20 +1043,8 @@ app.addEventListener("input", (event) => {
 app.addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.target;
-  if (form.id === "reflection-form") {
-    const field = form.querySelector("textarea");
-    const reason = field.value.trim();
-    if (!reason) {
-      field.value = "";
-      field.reportValidity();
-      return;
-    }
-    Object.assign(state.story.reflection, { reason, submitted: true });
-    const scene=scenes[state.story.root][state.story.step];
-    state.story.history.push({node:scene.id,choice:state.story.reflection.choice,reason,independent:scene.phase==='Independent check'});
-    persist();
-    render(true);
-    document.querySelector("#coach-next")?.focus({ preventScroll: true });
+  if (form.id === "explain-form") {
+    if (state.story.explain.action && state.story.explain.clue) submitExplain();
     return;
   }
   const input = form.querySelector("input");
@@ -550,5 +1063,5 @@ app.addEventListener("submit", (event) => {
   }
 });
 
+if (state.screen === "story" && !state.story) state.screen = "campus";
 render();
-
