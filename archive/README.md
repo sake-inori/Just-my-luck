@@ -10,4 +10,6 @@
 
 Git 历史里第一个提交 “Save v4 prototype before v5 redesign” 也是 v4 的完整代码。
 
+在线：v4 https://sake-inori.github.io/Just-my-luck/archive/v4/Just_My_Luck_Prototype_v4.html ，v3 https://sake-inori.github.io/Just-my-luck/archive/v3/Just_My_Luck_Prototype_v3.html
+
 下载到电脑后，在文件上右键 → 打开方式 → Chrome 或 Safari。GitHub 网页上不能直接运行。

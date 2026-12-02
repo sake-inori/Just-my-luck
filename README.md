@@ -11,7 +11,14 @@
 | v4 | `archive/v4/` | `Just_My_Luck_Prototype_v4.html` |
 | v3 | `archive/v3/` | `Just_My_Luck_Prototype_v3.html` |
 
-**怎么玩：** GitHub 网页只显示代码，点文件不会运行游戏。
+**在线直接玩（不用下载）：**
+- v5：https://sake-inori.github.io/Just-my-luck/
+- v4：https://sake-inori.github.io/Just-my-luck/archive/v4/Just_My_Luck_Prototype_v4.html
+- v3：https://sake-inori.github.io/Just-my-luck/archive/v3/Just_My_Luck_Prototype_v3.html
+
+这些链接由 GitHub Pages 从 `main` 分支自动发布，push 后约 1–2 分钟更新。第一次打开等 5–10 秒。
+
+**下载到电脑玩：** GitHub 的代码页面只显示代码，点文件不会运行游戏。
 1. 先把仓库下载到电脑：VS Code 里 Clone，或在 GitHub 点绿色 **Code → Download ZIP** 再解压。
 2. 在电脑的文件夹里找到上表的文件，**右键 → 打开方式 → Chrome 或 Safari**（或者把文件拖进浏览器窗口）。直接双击如果打开的是代码编辑器，就用这个方法。
 3. 文件约 4MB，第一次打开等 5–10 秒。
