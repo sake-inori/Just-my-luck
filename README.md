@@ -4,6 +4,15 @@
 
 设计依据：`docs/GAME_DESIGN_v5.md`（以它为准）。早期设计：`docs/README-Game-Design.md`。
 
+## 版本
+| 版本 | 在哪里 | 怎么打开 |
+| --- | --- | --- |
+| v5（当前开发） | 仓库根目录 | 打开 `index.html` |
+| v4 | `archive/v4/` 和 Git 标签 `v4` | 双击 `archive/v4/Just_My_Luck_Prototype_v4.html` |
+| v3 | `archive/v3/` | 双击 `archive/v3/Just_My_Luck_Prototype_v3.html` |
+
+存档只读，不要在存档里改代码。
+
 ## 分工与文件
 - 内容负责人：`cases.js`。人物对白、节点、选项、后果、旁人误区、解释题、结局、care card、自由时段和章末检查都在这里。文件顶部有格式说明。
 - 交互负责人：`game.js`。地图、v5 故事引擎（动词、拍、委托、警告与结局、检查点、句子拼接、手账）、存档。
@@ -37,4 +46,4 @@
 行动、解释（首次与修改后）、重试记录只存在本浏览器 localStorage（键名 `just-my-luck-v5`）。章末三道独立题是有选项的即时迁移检查，不等同于长期保持或真实急救表现。原型没有物理操作模拟、证书、云同步或多人游戏。
 
 ## Git
-本文件夹已用 Git 管理。改动前先 `git pull`，改完 `git add -A && git commit -m "说明" && git push`。Live Share 不是版本备份。
+远程仓库：https://github.com/sake-inori/Just-my-luck（私有）。本文件夹已用 Git 管理。改动前先 `git pull`，改完 `git add -A && git commit -m "说明" && git push`。Live Share 不是版本备份。
