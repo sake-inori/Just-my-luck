@@ -100,9 +100,16 @@ function announce(message) {
 }
 
 function goTo(screen) {
+  const openingActions = screen === "account" && state.screen === "title"
+    ? app.querySelector(".opening-actions") : null;
   const pageTransition = ["title", "account", "avatar", "town", "campus"].includes(screen);
   state.screen = screen;
   persist();
+  if (openingActions) {
+    openingActions.innerHTML = openingControls(true);
+    openingActions.querySelector("#account-email").focus({ preventScroll: true });
+    return;
+  }
   if (pageTransition && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.startViewTransition(() => render(true));
   } else {
@@ -140,13 +147,8 @@ function header(current, showAccount = true) {
   </header>`;
 }
 
-function openingView() {
-  const creatingAccount = state.screen === "account";
-  return `<main id="main" tabindex="-1" class="opening">
-    <div class="opening-content">
-      <h1>JUST MY LUCK<span class="ink-accent">!</span></h1>
-      <p class="opening-subheading">A quiet town. An unexpected emergency.</p>
-      ${creatingAccount ? `<section class="welcome-form opening-panel" aria-label="Create your account">
+function openingControls(creatingAccount) {
+  return creatingAccount ? `<section class="welcome-form opening-panel" aria-label="Create your account">
         <form id="account-form" novalidate>
           <label for="account-email">Email address</label>
           <div class="form-row">
@@ -159,14 +161,24 @@ function openingView() {
         </form>
       </section>` : `<div class="opening-begin">
         <button type="button" class="primary" data-action="begin">Begin</button>
-      </div>`}
+      </div>`;
+}
+
+function openingView() {
+  const creatingAccount = state.screen === "account";
+  return `<main id="main" tabindex="-1" class="opening">
+    <div class="opening-content">
+      <h1>JUST MY LUCK<span class="ink-accent">!</span></h1>
+      <p class="opening-subheading">A quiet town. An unexpected emergency.</p>
+      <div class="opening-actions">${openingControls(creatingAccount)}</div>
     </div>
   </main>`;
 }
 
 function avatarView() {
   return `${header("")}
-    <main id="main" tabindex="-1" class="shell character-setup">
+    <main id="main" tabindex="-1" class="character-scene">
+      <div class="shell character-setup">
       <section class="section-title"><h1>Choose Your Character</h1></section>
       <section class="character-options" aria-label="Character looks">
         ${characterOptions.map(({ id, image }) => `<button type="button" class="roster-card character-option"
@@ -181,6 +193,7 @@ function avatarView() {
           value="${escapeHtml(state.characterReady ? state.names[state.avatar] || "" : "")}" required>
         <button type="submit" class="primary">Enter Town <span aria-hidden="true">→</span></button>
       </form>
+      </div>
     </main>`;
 }
 

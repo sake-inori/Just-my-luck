@@ -545,7 +545,7 @@ dialog::backdrop { background: #221a3c8a; }
   position: relative;
   width: min(56%, 59rem);
   justify-self: end;
-  margin: 13svh clamp(0rem, 3vw, 3rem) 0 0;
+  margin: 23svh clamp(0rem, 3vw, 3rem) 0 0;
   display: grid;
   justify-items: center;
   gap: clamp(.8rem, 3svh, 1.6rem);
@@ -664,3 +664,36 @@ dialog.account-drawer {
   font-weight: 900;
 }
 .opening-begin .primary:hover { background: linear-gradient(#945690, #5a2b54); }
+
+.opening-actions {
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  width: 100%;
+  min-block-size: 11rem;
+}
+.character-scene {
+  min-block-size: calc(100svh - 4rem);
+  background: linear-gradient(#21163440, #21163415 40%, #211634a0),
+    url("assets/character-courtyard.jpg") center / cover no-repeat;
+}
+.character-scene h1, .character-scene .character-form label {
+  color: #fff9e9;
+  text-shadow: 0 2px 5px #211634, 0 0 16px #211634;
+}
+.character-scene .character-option { background: #fff9eee0; }
+@media (prefers-reduced-motion: no-preference) {
+  .opening-begin {
+    animation: begin-fade-in .6s ease-out both, begin-float 3s ease-in-out .6s infinite;
+  }
+  .opening-actions .opening-panel { animation: begin-fade-in .25s ease-out both; }
+  .opening-begin:focus-within, .opening-begin:hover { animation-play-state: running, paused; }
+}
+@keyframes begin-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes begin-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
