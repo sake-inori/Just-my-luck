@@ -10,7 +10,7 @@ const avatars = [
 const town = [
   { id: "school", label: "High School", x: 32, y: 34, zone: [9, 2, 45, 34], title: "Morningside High", detail: "Chapter 01: A Day at School. Three playable cases." },
   { id: "home", label: "Home", x: 76, y: 32, zone: [69, 6, 89, 32], title: "Chapter 03: Dinner at Home", detail: "More Than We Ordered. Cooking with your family. Coming soon." },
-  { id: "diner", label: "Neighborhood", x: 79, y: 72, zone: [68, 47, 93, 72], title: "The Diner", detail: "Fries, a crowded booth, and one dinner that doesn't quite go to plan." },
+  { id: "diner", label: "Cafeteria", x: 79, y: 72, zone: [68, 47, 93, 72], title: "Cafeteria", detail: "Fries, a crowded booth, and one dinner that doesn't quite go to plan." },
   { id: "town-library", label: "After-school club", x: 29, y: 74, zone: [15, 46, 40, 72], title: "Chapter 02: After School Plans", detail: "One More Thing Before Home. Club activities with classmates. Coming soon." }
 ];
 
@@ -232,9 +232,9 @@ function mapView(kind) {
   return `${header(crumb, !inTown)}
     <main id="main" tabindex="-1" class="shell map-screen ${kind}">
       <div class="map-heading">
-        <section class="section-title"><p class="eyebrow">${inTown ? "TOWN MAP" : "CHAPTER 01 · MONDAY"}</p>
-          <h1>${inTown ? "Morningside" : "Morningside High"}</h1>
-          <p>${inTown ? "Walk around town or head to school." : "Follow the school day: classroom → cafeteria → gym. Other locations are previews."}</p>
+        <section class="section-title">${inTown ? "" : '<p class="eyebrow">CHAPTER 01 · MONDAY</p>'}
+          <h1>${inTown ? `${escapeHtml(playerName())}, Welcome to Morningside` : "Morningside High"}</h1>
+          <p>${inTown ? "Click anywhere to explore the town" : "Follow the school day: classroom → cafeteria → gym. Other locations are previews."}</p>
         </section>
         ${inTown ? accountButton() : '<button class="secondary" data-action="town">Back to town</button>'}
       </div>
