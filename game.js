@@ -143,6 +143,9 @@ function header(current, showAccount = true) {
 function openingView() {
   const registered = state.screen === "welcome";
   return `<main id="main" tabindex="-1" class="opening">
+    <div class="opening-cast" aria-hidden="true">
+      ${characterOptions.map(({ image }) => `<img src="${asset(image)}" alt="" decoding="async">`).join("")}
+    </div>
     <div class="opening-content">
       <h1>JUST MY LUCK<span class="ink-accent">!</span></h1>
       <section class="welcome-form opening-panel" aria-label="${registered ? "Welcome" : "Create your account"}">

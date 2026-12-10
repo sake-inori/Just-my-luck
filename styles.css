@@ -528,6 +528,9 @@ dialog::backdrop { background: #221a3c8a; }
 
 /* Full-screen title and account drawer */
 .opening {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   display: grid;
   justify-items: center;
   align-items: start;
@@ -538,7 +541,26 @@ dialog::backdrop { background: #221a3c8a; }
     linear-gradient(180deg, #21163440, #21163400 68%),
     url("assets/town.jpg") center 52% / cover no-repeat;
 }
+.opening-cast {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.opening-cast img {
+  position: absolute;
+  inset-block-end: clamp(-2rem, -2vh, 0rem);
+  height: min(62svh, 40rem);
+  width: min(34vw, 25rem);
+  max-width: none;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 12px 14px #21163452);
+}
+.opening-cast img:first-child { inset-inline-start: clamp(-2rem, 6vw, 9rem); }
+.opening-cast img:last-child { inset-inline-end: clamp(-2rem, 6vw, 9rem); }
 .opening-content {
+  position: relative;
   width: min(100%, 40rem);
   margin-block-start: clamp(2rem, 14svh, 9rem);
   display: grid;
@@ -607,9 +629,13 @@ dialog.account-drawer {
 @keyframes badge-in { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 900px) and (orientation: portrait) {
   .opening { background-position: center, 48% center; }
-  .opening-content { margin-block-start: 16svh; }
+  .opening-content { margin-block-start: 12svh; }
+  .opening-cast img { height: min(47svh, 31rem); width: 49%; }
+  .opening-cast img:first-child { inset-inline-start: 3%; }
+  .opening-cast img:last-child { inset-inline-end: 3%; }
 }
 @media (max-height: 520px) {
+  .opening-cast img { height: 55svh; }
   .opening-content { margin-block-start: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
