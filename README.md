@@ -4,6 +4,15 @@
 
 设计依据：`docs/GAME_DESIGN_v5.md`（以它为准）。早期设计：`docs/README-Game-Design.md`。
 
+## 2026-12-10 更新记录
+
+- **开场和选角**：换上河畔小镇封面和秋日校园庭院。标题、副标题和 Begin 同步淡入。点击 Begin 后，表单在原位出现，邮箱预填为 `player@example.com`，可自行修改。选中的透明角色立绘会轻轻悬浮，在同一页命名后进入小镇地图。
+- **小镇地图**：用玩家自定义的名字显示欢迎语，下一行提示 “Click anywhere to explore the town”。地图和侧栏的 Neighborhood 均改为 Cafeteria。
+- **Player Profile**：从右上角 Account 打开。档案展示当前目标、三段式 School 案例进度、案例所在地和解锁条件。支持恢复时显示 Resume Case，三个案例完成后显示 Review Notebook。角色更换、重开和退出放在 Settings。
+- **School 案例**：教室的 *The Last Paper Star* 改为热接触烧伤，食堂的 *Not on the Lunch Menu* 是热饮烫伤，体育馆的 *One More Point* 是疑似骨折。地图和档案共用解锁规则，三个案例各有独立的完成记录和 Notebook 条目。旧割伤条目保留在历史 Notebook。
+- **结算和徽章**：结算页展示案例反馈、Notebook 条目和本次实际解锁的奖励或地点。新增四张独立徽章插画，分别对应 First Responder、Cool Under Pressure、Game Day Ready 和 School Day Complete。首次获得时播放盖章动效。重玩同一案例不会重复计数或发奖，刷新后可继续查看进度。
+- **验收**：在浏览器模拟 MacBook 和 iPad 横竖屏，核对了档案标题、关闭和主操作按钮。逻辑测试覆盖了 0/3 到 3/3、地图锁定、继续存档、重复完成和刷新恢复。
+
 ## 版本
 | 版本 | 在哪里 | 文件 |
 | --- | --- | --- |
@@ -21,7 +30,7 @@
 **下载到电脑玩：** GitHub 的代码页面只显示代码，点文件不会运行游戏。
 1. 先把仓库下载到电脑：VS Code 里 Clone，或在 GitHub 点绿色 **Code → Download ZIP** 再解压。
 2. 在电脑的文件夹里找到上表的文件，**右键 → 打开方式 → Chrome 或 Safari**（或者把文件拖进浏览器窗口）。直接双击如果打开的是代码编辑器，就用这个方法。
-3. 输入邮箱创建本地玩家资料，然后点击 Begin、选择角色，然后从小镇地图进入学校。
+3. 点击 Begin，确认或修改邮箱，选择角色并输入名字，再从小镇地图进入学校。
 
 存档只读，不要在存档里改代码。
 
@@ -35,9 +44,8 @@
 `cases.js` 里的 `CLUE_IMAGES` 列出全部图片 ID（例如 `IMG-C1-02`）。现在每张都是灰色占位框，下面显示 alt 文字。
 做好图片后，把文件名填进对应的 `file`（图片放进 `assets/` 文件夹），占位框会自动换成图片。alt 文字要继续描述同样的线索。
 
-## 一天的流程
-`GAME.schedule`：homeroom → classroom（Case 01）→ freeB（自由时段）→ cafeteria（Case 02）→ freeC（自由时段）→ gym（Case 03）→ wrap → check（三道独立题）→ Monday Survived。
-三关要在校园地图上走过去；过场和自由时段会自动接着播放。完成的关卡可以在地图上重玩，重玩不改变当天进度。
+## 当前试玩流程
+从小镇地图进入 School，或在 Player Profile 的 Current Objective 直接开始下一项可玩的案例。新存档依次开放教室热接触烧伤、食堂热饮烫伤、体育馆疑似骨折；三个案例完成后可回看 Notebook。已完成的案例也可以从校园地图重玩。
 
 ## 规则（引擎已实现）
 - LOOK / ASK / SAY / CHOOSE 不消耗拍；USE / ACCEPT / DELEGATE / CALL 消耗一拍，并需要再点一次 “Do it” 确认。
@@ -46,7 +54,7 @@
 - 出现过警告但最后完成 → recovered ending，并获得 Course Correct 贴纸；没有警告 → good ending。
 - Bad ending 后可查看一条提示，再从最近的 `checkpoint` 节点重试。
 - 委托（DELEGATE / ACCEPT 中的 `delegate`）在下一次行动后回报；同伴忙时会出现 “Wait a moment”。
-- 每关唯一的解释节点 `type:"explain"`：玩家用卡片拼出 “I would ___ because I noticed ___”，可选自由输入；最多一次追问，然后显示 care principle。判定只看卡片 ID，不看英文关键词。
+- 带解释节点的案例 `type:"explain"`：玩家用卡片拼出 “I would ___ because I noticed ___”，可选自由输入；最多一次追问，然后显示 care principle。判定只看卡片 ID，不看英文关键词。
 - 朋友记忆（`memory`）只在 good / recovered 结局后写入，用来切换后续对白；不影响护理判定。
 
 ## 反馈与 API
@@ -55,7 +63,7 @@
 未来如接生成式 AI，应在后端保存 key。前端只发送当前节点、选项和必要解释。后端用审核过的该节点教学内容约束回答；临床正确性、紧急升级和游戏跳转由固定逻辑控制。出错时回退至预设反馈。不要让模型自由生成诊断或决定是否拨打 911。
 
 ## 学习记录与限制
-行动、解释（首次与修改后）、重试记录只存在本浏览器 localStorage（键名 `just-my-luck-v5`）。章末三道独立题是有选项的即时迁移检查，不等同于长期保持或真实急救表现。原型没有物理操作模拟、证书、云同步或多人游戏。
+行动、解释（首次与修改后）、重试记录只存在本浏览器 localStorage（键名 `just-my-luck-v5`）。现有案例反馈用于即时练习，未测量长期保持或真实急救表现。原型没有物理操作模拟、证书、云同步或多人游戏。
 
 ## Git
 远程仓库：https://github.com/sake-inori/Just-my-luck（私有）。本文件夹已用 Git 管理。改动前先 `git pull`，改完 `git add -A && git commit -m "说明" && git push`。Live Share 不是版本备份。
