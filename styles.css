@@ -469,7 +469,7 @@ dialog::backdrop { background: #221a3c8a; }
 .character-option .roster-caption { min-height: 3rem; gap: .3rem; }
 
 .primary:disabled { opacity: .52; cursor: default; transform: none; }
-.app-header .account-chip img, .profile-dialog > img { object-position: center 12%; }
+.app-header .account-chip img, .profile-dialog > img { object-position: center; }
 .badge-section { padding-block: 2rem 3rem; }
 .badge-section h3 { margin: 0 0 1rem; }
 .badge-grid {
@@ -533,36 +533,19 @@ dialog::backdrop { background: #221a3c8a; }
   overflow: clip;
   display: grid;
   justify-items: center;
-  align-items: start;
+  align-items: center;
   min-height: 100vh;
   min-height: 100svh;
   padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
   background:
-    linear-gradient(180deg, #21163440, #21163400 68%),
-    url("assets/town.jpg") center 52% / cover no-repeat;
+    linear-gradient(90deg, transparent 38%, #21163440),
+    url("assets/opening-town.jpg") center / cover no-repeat;
 }
-.opening-cast {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-.opening-cast img {
-  position: absolute;
-  inset-block-end: clamp(-2rem, -2vh, 0rem);
-  height: min(62svh, 40rem);
-  width: min(34vw, 25rem);
-  max-width: none;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: drop-shadow(0 12px 14px #21163452);
-}
-.opening-cast img:first-child { inset-inline-start: clamp(-2rem, 6vw, 9rem); }
-.opening-cast img:last-child { inset-inline-end: clamp(-2rem, 6vw, 9rem); }
 .opening-content {
   position: relative;
-  width: min(100%, 70rem);
-  margin-block-start: clamp(2rem, 14svh, 9rem);
+  width: min(56%, 59rem);
+  justify-self: end;
+  margin: 13svh clamp(0rem, 3vw, 3rem) 0 0;
   display: grid;
   justify-items: center;
   gap: clamp(.8rem, 3svh, 1.6rem);
@@ -570,7 +553,7 @@ dialog::backdrop { background: #221a3c8a; }
 .opening h1 {
   margin: 0;
   color: #fff9e9;
-  font-size: clamp(1.7rem, 9vw, 8.5rem);
+  font-size: clamp(2.25rem, 7.5vw, 8.5rem);
   line-height: .98;
   text-align: center;
   text-shadow: 0 3px 22px #211634bb, 0 2px 4px #211634;
@@ -624,23 +607,25 @@ dialog.account-drawer {
 .account-drawer-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .account-drawer-heading h2 { font-size: clamp(1.3rem, 4vw, 1.8rem); }
 .account-identity { display: flex; gap: .8rem; align-items: center; overflow-wrap: anywhere; }
-.account-identity img { width: 64px; height: 64px; object-fit: cover; object-position: center 12%; background: var(--purple-light); border-radius: 50%; }
+.account-identity img { width: 64px; height: 64px; object-fit: cover; object-position: center; background: var(--purple-light); border-radius: 50%; }
 .account-content .badge-section { padding: 0; }
 .account-content .badge-grid { margin-top: .5rem; }
 .account-progress progress { width: 100%; accent-color: var(--purple); }
 .account-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .badge-toast:not([hidden]) { animation: badge-in .2s ease-out; }
 @keyframes badge-in { from { opacity: 0; transform: translateY(8px); } }
-@media (max-width: 900px) and (orientation: portrait) {
-  .opening { background-position: center, 48% center; }
-  .opening-content { margin-block-start: 12svh; }
-  .opening-cast img { height: min(47svh, 31rem); width: 49%; }
-  .opening-cast img:first-child { inset-inline-start: 3%; }
-  .opening-cast img:last-child { inset-inline-end: 3%; }
+@media (orientation: portrait) {
+  .opening {
+    align-items: end;
+    background-image: linear-gradient(0deg, #211634bf, transparent 66%), url("assets/opening-town.jpg");
+    background-position: center, 38% center;
+  }
+  .opening-content { width: 100%; margin: 0 0 5svh; }
+  .opening h1 { font-size: clamp(2rem, 10vw, 6rem); }
 }
-@media (max-height: 520px) {
-  .opening-cast img { height: 55svh; }
-  .opening-content { margin-block-start: 0; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .opening-content { margin-block-start: 5svh; }
+  .opening h1 { font-size: clamp(2rem, 6.3vw, 4.5rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   .account-drawer[open], .badge-toast:not([hidden]) { animation: none; }
@@ -666,14 +651,16 @@ dialog.account-drawer {
   text-shadow: 0 1px 3px #211634, 0 0 12px #211634;
 }
 .opening-begin .primary {
-  min-width: 10rem;
+  min-width: min(100%, 14rem);
+  min-height: 4rem;
+  padding: .65rem 2.4rem;
   border-radius: 999px;
   border: 1px solid #d193c4;
   background: linear-gradient(#82487e, #4d2348);
   box-shadow: 0 4px 0 #30192f, inset 0 1px 0 #ffffff4f;
   color: #fff0cc;
   font-family: "Rockwell Extra Bold", Rockwell, Georgia, serif;
-  font-size: 1.35rem;
+  font-size: clamp(1.5rem, 2.75vw, 2rem);
   font-weight: 900;
 }
 .opening-begin .primary:hover { background: linear-gradient(#945690, #5a2b54); }

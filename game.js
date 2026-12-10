@@ -10,7 +10,7 @@ const avatars = [
 const town = [
   { id: "school", label: "High School", x: 32, y: 34, zone: [9, 2, 45, 34], title: "Morningside High", detail: "Chapter 01: A Day at School. Three playable cases." },
   { id: "home", label: "Home", x: 76, y: 32, zone: [69, 6, 89, 32], title: "Chapter 03: Dinner at Home", detail: "More Than We Ordered. Cooking with your family. Coming soon." },
-  { id: "diner", label: "Neighborhood · Preview", x: 79, y: 72, zone: [68, 47, 93, 72], title: "The Diner", detail: "Fries, a crowded booth, and one dinner that doesn't quite go to plan." },
+  { id: "diner", label: "Neighborhood", x: 79, y: 72, zone: [68, 47, 93, 72], title: "The Diner", detail: "Fries, a crowded booth, and one dinner that doesn't quite go to plan." },
   { id: "town-library", label: "After-school club", x: 29, y: 74, zone: [15, 46, 40, 72], title: "Chapter 02: After School Plans", detail: "One More Thing Before Home. Club activities with classmates. Coming soon." }
 ];
 
@@ -82,7 +82,7 @@ const findPlace = (id) => campus.find((place) => place.id === id);
 const chosenAvatar = () => avatars[state.avatar];
 const playerName = () => state.names[state.avatar] || state.account.split("@")[0];
 const characterImage = (id) => characterOptions.find((option) => option.id === id)?.image;
-const profileImage = () => asset(characterImage(state.avatar) ?? `face-${state.avatar}.jpg`);
+const profileImage = () => asset(`face-${state.avatar}.jpg`);
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[char]));
@@ -143,9 +143,6 @@ function header(current, showAccount = true) {
 function openingView() {
   const creatingAccount = state.screen === "account";
   return `<main id="main" tabindex="-1" class="opening">
-    <div class="opening-cast" aria-hidden="true">
-      ${characterOptions.map(({ image }) => `<img src="${asset(image)}" alt="" decoding="async">`).join("")}
-    </div>
     <div class="opening-content">
       <h1>JUST MY LUCK<span class="ink-accent">!</span></h1>
       <p class="opening-subheading">A quiet town. An unexpected emergency.</p>
@@ -161,7 +158,7 @@ function openingView() {
           <p class="fine">Your profile and progress are saved in this browser.</p>
         </form>
       </section>` : `<div class="opening-begin">
-        <button type="button" class="primary" data-action="begin">Begin <span aria-hidden="true">→</span></button>
+        <button type="button" class="primary" data-action="begin">Begin</button>
       </div>`}
     </div>
   </main>`;
@@ -182,7 +179,7 @@ function avatarView() {
         <label for="character-name">Character name</label>
         <input id="character-name" name="characterName" maxlength="40" autocomplete="off"
           value="${escapeHtml(state.characterReady ? state.names[state.avatar] || "" : "")}" required>
-        <button type="submit" class="primary">Enter Campus <span aria-hidden="true">→</span></button>
+        <button type="submit" class="primary">Enter Town <span aria-hidden="true">→</span></button>
       </form>
     </main>`;
 }
@@ -1162,7 +1159,7 @@ app.addEventListener("submit", (event) => {
     state.avatar = pendingAvatar;
     state.names[state.avatar] = name.value.trim();
     state.characterReady = true;
-    goTo("campus");
+    goTo("town");
   }
 });
 
