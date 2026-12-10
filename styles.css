@@ -457,15 +457,36 @@ dialog::backdrop { background: #221a3c8a; }
   gap: clamp(.65rem, 3vw, 1.5rem);
   width: min(100%, 42rem);
 }
-.character-option { min-width: 0; background: var(--card); }
-.character-option[aria-pressed="true"] { border-color: var(--purple); box-shadow: 0 0 0 2px var(--purple); }
+.character-scene .character-option {
+  min-width: 0;
+  background: transparent;
+  border-color: transparent;
+}
 .character-art {
   display: block;
   height: clamp(12rem, 48vh, 25rem);
   padding: .6rem;
-  background: radial-gradient(ellipse at 50% 79%, #dbcdf2, #f6effb 70%);
+  width: 100%;
 }
-.character-art img { width: 100%; height: 100%; object-fit: contain; }
+.character-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 6px #21163465);
+}
+.character-option[aria-pressed="true"] .character-art img {
+  filter: drop-shadow(0 10px 10px #21163480) drop-shadow(0 0 6px #fff1c295);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .character-option[aria-pressed="true"] .character-art img {
+    animation: character-float 2.7s ease-in-out infinite;
+  }
+}
+@keyframes character-float {
+  0% { transform: translateY(0); }
+  45% { transform: translateY(-14px); }
+  100% { transform: translateY(0); }
+}
 .character-option .roster-caption { min-height: 3rem; gap: .3rem; }
 
 .primary:disabled { opacity: .52; cursor: default; transform: none; }
@@ -574,7 +595,6 @@ dialog::backdrop { background: #221a3c8a; }
 .opening-panel input[aria-invalid="true"] { border-color: #a12637; }
 .character-option { position: relative; border: 2px solid transparent; }
 .character-option .pick-mark { position: absolute; inset: .65rem .65rem auto auto; visibility: hidden; }
-.character-option[aria-pressed="true"] { border-color: var(--purple); transform: translateY(-4px); }
 .character-option[aria-pressed="true"] .pick-mark { visibility: visible; }
 .character-form:not([hidden]) { display: grid; gap: .55rem; width: min(100%, 22rem); }
 .character-form label { font-weight: 700; }
@@ -681,7 +701,6 @@ dialog.account-drawer {
   color: #fff9e9;
   text-shadow: 0 2px 5px #211634, 0 0 16px #211634;
 }
-.character-scene .character-option { background: #fff9eee0; }
 @media (prefers-reduced-motion: no-preference) {
   .opening-begin {
     animation: begin-fade-in .6s ease-out both, begin-float 3s ease-in-out .6s infinite;
