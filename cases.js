@@ -118,9 +118,73 @@ window.GAME = {
     CHOOSE: { label: "Choose", beat: false }
   },
 
-  schedule: ["homeroom", "classroom", "freeB", "cafeteria", "freeC", "gym", "wrap", "check"],
+  schedule: ["homeroom", "contact-burn", "freeB", "cafeteria", "freeC", "gym", "wrap", "check"],
+
+  schoolCases: [
+    { id: "contact-burn", topic: "Contact burn", requires: [], badge: { id: "first-responder", name: "First Responder", image: "badge-first-responder.svg", motif: "flame", colors: ["#f9b95f", "#a34326"] } },
+    { id: "cafeteria", topic: "Scald", requires: ["contact-burn"], badge: { id: "cool-under-pressure", name: "Cool Under Pressure", image: "badge-cool-under-pressure.svg", motif: "water", colors: ["#90e8ff", "#22648f"] } },
+    { id: "gym", topic: "Suspected fracture", requires: ["contact-burn", "cafeteria"], badge: { id: "game-day-ready", name: "Game Day Ready", image: "badge-game-day-ready.svg", motif: "splint", colors: ["#8ae8d0", "#236d65"] } }
+  ],
+  schoolMilestone: { id: "school-day-complete", name: "School Day Complete", image: "badge-school-day-complete.svg", motif: "school", colors: ["#a78de1", "#3f2767"] },
 
   segments: {
+    "contact-burn": {
+      kind: "case", title: "The Last Paper Star", label: "Classroom", time: "10:00 AM",
+      art: "classroom", mapPlace: "classroom", caseNo: 0,
+      status: { label: "Maya's forearm", value: "Small red patch, stinging" },
+      cast: ["maya", "wilson"], verbs: ["USE", "ASK"], start: "contact",
+      nodes: {
+        contact: {
+          checkpoint: true,
+          lines: [
+            { who: "narrator", text: "While setting up the Spirit Week banner, Maya brushes her forearm against the metal stand of a hot craft tool. She pulls away. The tool is still on the table." },
+            { who: "maya", text: "It stings. Can you get Mr. Wilson?" }
+          ],
+          options: [
+            { verb: "ASK", label: "Ask Mr. Wilson to secure the hot tool and help Maya", next: "cool" },
+            { verb: "USE", label: "Pick up the hot stand with bare hands", safety: "unsafe", hazard: "hot-tool",
+              warning: [{ who: "wilson", text: "Leave it there and keep everyone clear. I'll make it safe." }],
+              badText: "Mr. Wilson steps in to keep anyone else from getting hurt.",
+              hint: "Keep clear of the heat source and get an adult." }
+          ]
+        },
+        cool: {
+          checkpoint: true,
+          lines: [{ who: "wilson", text: "The tool is secured. Maya, the sink is right here." }],
+          options: [
+            { verb: "USE", label: "Cool the burn under clean, cool running water", resolves: ["ice"], next: "protect" },
+            { verb: "USE", label: "Put ice directly on the burn", safety: "unsafe", hazard: "ice",
+              warning: [{ who: "wilson", text: "Use cool running water. Direct ice can damage the skin." }],
+              badText: "Mr. Wilson takes over and helps Maya cool the burn safely.",
+              hint: "Use clean, cool running water instead of ice." }
+          ]
+        },
+        protect: {
+          checkpoint: true,
+          lines: [{ who: "narrator", text: "Maya keeps her forearm under cool running water while Mr. Wilson gets the first-aid kit. After cooling, the small patch is still red." }],
+          options: [
+            { verb: "USE", label: "Cover it loosely with a clean non-stick dressing and let Mr. Wilson take her to the nurse", next: "done" },
+            { verb: "USE", label: "Wrap a bandage tightly around the forearm", safety: "unsafe", hazard: "tight",
+              warning: [{ who: "wilson", text: "Keep the dressing loose. The skin can swell." }],
+              badText: "Mr. Wilson takes over to protect the burn and get it checked.",
+              hint: "Use a loose, clean non-stick dressing after cooling." }
+          ]
+        },
+        done: { type: "end" }
+      },
+      endings: {
+        good: { lines: [{ who: "maya", text: "Thanks for getting help. The banner can wait." }] },
+        recovered: { lines: [{ who: "wilson", text: "You changed course and got Maya the right help." }] },
+        bad: { text: "Mr. Wilson helps Maya and takes her to the nurse." }
+      },
+      careCard: [
+        "Stay clear of the hot object and ask an adult to make the area safe.",
+        "Cool the burn under clean, cool running water for 5–20 minutes. Avoid using ice directly.",
+        "After cooling, use a clean non-stick dressing loosely and get an adult or school nurse to assess the injury."
+      ]
+    },
+
+
 
     /* ------------------------------------------------------------ */
     homeroom: {
@@ -337,8 +401,7 @@ window.GAME = {
         c2_intro: {
           checkpoint: true, image: "IMG-C2-01",
           lines: [
-            { who: "jamie", if: "memory:c1_stoppedActivityFirst", text: "You literally made everyone stop before anything else this morning. Very calm. Kind of scary." },
-            { who: "jamie", if: "!memory:c1_stoppedActivityFirst", text: "After this morning, lunch is officially a no-sharp-objects zone." },
+            { who: "jamie", text: "Let’s get through lunch without getting sent to the nurse." },
             { who: "you", habit: 1 },
             { who: "narrator", text: "Your hot cocoa tips over. It splashes across your forearm." },
             { who: "you", text: "Of course this would happen to me." }

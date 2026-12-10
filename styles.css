@@ -728,3 +728,68 @@ dialog.account-drawer {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-5px); }
 }
+
+/* School progression and rewards */
+dialog.account-drawer {
+  width: min(100%, 31rem);
+  max-height: 100dvh;
+  padding: 0;
+  background: #fffaf0;
+}
+.account-drawer .account-content { padding: 0 clamp(.85rem, 4vw, 1.5rem) 1.5rem; }
+.account-drawer-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: .85rem;
+  background: #fffaf0;
+  border-bottom: 1px solid #e7ddcf;
+}
+.account-drawer-heading button { flex: none; }
+.profile-objective, .profile-case {
+  padding: .85rem;
+  border: 1px solid #e7ddcf;
+  border-radius: 14px;
+  background: #fffdf8;
+}
+.profile-objective { display: grid; gap: .35rem; background: #f3edf9; border-color: #ded1ed; }
+.profile-objective .primary { margin-block-start: .4rem; min-height: 44px; }
+.account-progress, .profile-settings, .profile-notebook { display: grid; gap: .55rem; }
+.case-progress-track { display: grid; grid-template-columns: repeat(var(--case-count), 1fr); gap: 5px; }
+.case-progress-track span { height: .65rem; border-radius: 10px; background: #e7deec; }
+.case-progress-track .filled { background: linear-gradient(90deg, #593b8b, #7954b2); }
+.profile-cases { list-style: none; margin: .25rem 0 0; padding: 0; display: grid; gap: .55rem; }
+.profile-case { display: grid; gap: .25rem; }
+.case-status {
+  justify-self: start;
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  background: #ebe3f4;
+  color: #423064;
+  font-size: .8rem;
+  font-weight: 800;
+}
+.case-status[data-status="Locked"] { background: #eee9e0; color: #48404a; }
+.case-status[data-status="Completed"] { background: #dceee3; color: #234a37; }
+.case-prerequisite { font-size: .85rem; }
+.account-content .badge-grid, .result-rewards .badge-grid { grid-template-columns: 1fr; }
+.reward-card { grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; }
+.reward-art { width: 3.5rem; height: 3.5rem; filter: grayscale(.95); opacity: .68; }
+.earned .reward-art { filter: none; opacity: 1; }
+.reward-state { display: inline-flex; gap: .35rem; align-items: center; font-size: .8rem; font-weight: 800; }
+.reward-lock { width: .65rem; height: .5rem; border: 1px solid currentColor; border-radius: 2px; position: relative; }
+.reward-lock::before { content: ""; position: absolute; inset: -.32rem .08rem auto; height: .32rem; border: 1px solid currentColor; border-radius: 5px 5px 0 0; }
+.result-rewards { margin-block: 1rem; }
+.result-unlock { font-weight: 800; color: var(--purple-dark); }
+.ending .dialogue-actions .primary.full { width: auto; }
+.profile-settings button:active, .profile-notebook button:active { transform: scale(.97); }
+@media (prefers-reduced-motion: no-preference) {
+  .reward-stamp .reward-art { animation: reward-stamp .48s ease-out both; }
+  .case-progress-track .filled { animation: progress-light .35s ease-out both; }
+}
+@keyframes reward-stamp {
+  from { opacity: 0; transform: translateY(-9px) rotate(-10deg) scale(1.23); }
+  72% { opacity: 1; transform: translateY(1px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes progress-light { from { opacity: .45; } to { opacity: 1; } }

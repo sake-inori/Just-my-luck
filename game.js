@@ -15,7 +15,7 @@ const town = [
 ];
 
 const campus = [
-  { id: "classroom", label: "Classroom", x: 20, y: 35, zone: [8, 10, 32, 34], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "A banner, a paper cutter, and a change of plans." },
+  { id: "classroom", label: "Classroom", x: 20, y: 35, zone: [8, 10, 32, 34], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "A banner, a hot craft tool, and a change of plans." },
   { id: "school-library", label: "Library", x: 50, y: 34, zone: [37, 5, 63, 34], art: "library", title: "A Very Quiet Detour", time: "9:35 AM", detail: "Jamie needs supplies from the library." },
   { id: "lab", label: "Science Lab", x: 79, y: 34, zone: [67, 11, 91, 34], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
   { id: "cafeteria", label: "Cafeteria", x: 19, y: 59, zone: [5, 37, 31, 57], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
@@ -29,14 +29,19 @@ const campus = [
 const app = document.querySelector("#app");
 const announcement = document.querySelector("#announcement");
 const storeKey = "just-my-luck-v5";
-const badgeToast = document.querySelector("#badge-toast");
+let pendingStamps = [];
 const characterOptions = [
   { id: 3, image: "skate-tee.png" },
   { id: 0, image: "varsity-jacket.png" }
 ];
+const schoolCases = GAME.schoolCases;
+const caseSegments = schoolCases.map(({ id }) => id);
 const badges = [
-  { id: "first-responder", place: "classroom", icon: "✚", name: "First Responder", condition: "Complete the Classroom case." },
-  { id: "game-day-ready", place: "gym", icon: "🏀", name: "Game Day Ready", condition: "Complete the Gym case." }
+  ...schoolCases.map(({ id, badge }) => ({
+    ...badge, requires: [id], condition: `Complete ${GAME.segments[id].title}.`
+  })),
+  { ...GAME.schoolMilestone, requires: caseSegments,
+    condition: `Complete all ${schoolCases.length} available School cases.` }
 ];
 const asset = (name) => "assets/" + name;
 const freshProfile = () => ({
@@ -63,12 +68,10 @@ try {
   if (stored) {
     state = { ...state, ...stored };
     state.characterReady = stored.characterReady ?? Boolean(stored.names?.[stored.avatar]);
-    state.earnedBadges = Array.isArray(stored.earnedBadges) ? stored.earnedBadges : [];
-    for (const badge of badges) {
-      if (state.completed.includes(badge.place) && !state.earnedBadges.includes(badge.id)) {
-        state.earnedBadges.push(badge.id);
-      }
-    }
+    state.completed = [...new Set(state.completed)].filter((id) => caseSegments.includes(id));
+    state.earnedBadges = badges.filter((badge) =>
+      badge.requires.every((id) => state.completed.includes(id))).map(({ id }) => id);
+    if (state.story?.seg === "classroom") state.story = null;
   }
 } catch {
   // The game remains playable when local storage is unavailable.
@@ -76,7 +79,6 @@ try {
 
 let animation = null;
 let pendingAvatar = null;
-let badgeTimer;
 
 const findPlace = (id) => campus.find((place) => place.id === id);
 const chosenAvatar = () => avatars[state.avatar];
@@ -117,14 +119,12 @@ function goTo(screen) {
   }
 }
 
-function awardBadge(place) {
-  const badge = badges.find((item) => item.place === place);
-  if (!badge || state.earnedBadges.includes(badge.id)) return;
-  state.earnedBadges.push(badge.id);
-  badgeToast.textContent = "Badge unlocked · " + badge.name;
-  badgeToast.hidden = false;
-  clearTimeout(badgeTimer);
-  badgeTimer = setTimeout(() => { badgeToast.hidden = true; }, 4200);
+function awardBadges() {
+  const earned = badges.filter((badge) => !state.earnedBadges.includes(badge.id) &&
+    badge.requires.every(caseComplete));
+  const ids = earned.map(({ id }) => id);
+  state.earnedBadges.push(...ids);
+  return ids;
 }
 
 function accountButton() {
@@ -197,17 +197,41 @@ function avatarView() {
     </main>`;
 }
 
+const badgeMotifs = {
+  water: '<path d="M48 27c-6 12-16 20-16 31a16 16 0 0 0 32 0c0-11-10-19-16-31Z"/><path fill="none" d="M38 31c-5-5 4-7 0-12m20 12c-5-5 4-7 0-12M39 58c0 4 2 7 6 9"/>',
+  flame: '<path d="m48 20 22 9v19c0 15-8 24-22 30-14-6-22-15-22-30V29z"/><path fill="#ef8543" d="M48 64c-8 0-13-5-13-11 0-5 3-9 7-13-1 7 4 8 4 8 3-3 6-9 5-15 7 6 10 13 10 19 0 7-5 12-13 12Z"/>',
+  splint: '<g transform="rotate(33 48 48)"><rect x="35" y="22" width="26" height="52" rx="6" fill="#dcb381"/><path fill="#e9fff6" d="M32 33h32v11H32zm0 18h32v11H32z"/><path fill="none" d="m38 41 19-6m-19 24 19-6"/></g>',
+  school: '<path d="M28 67V47h40v20H28zm-5-20 25-15 25 15zm20 20V54h10v13z"/><path fill="#ffc869" stroke-width="1.5" d="m29 25 2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1zm19-8 2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1zm19 8 2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z"/>',
+  shield: '<path d="m48 22 22 9v17c0 15-8 24-22 30-14-6-22-15-22-30V31z"/><path fill="none" d="m38 49 7 7 14-15"/>'
+};
+
+function badgeArt(badge) {
+  const [light, dark] = badge.colors ?? ["#a78de1", "#3f2767"];
+  const motif = badgeMotifs[badge.motif] ?? badgeMotifs.shield;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+    <defs><linearGradient id="face" x2="0%" y2="100%"><stop stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs>
+    <circle cx="48" cy="48" r="45" fill="#3c284b"/>
+    <circle cx="48" cy="46" r="41" fill="url(#face)" stroke="#f4d79b" stroke-width="3"/>
+    <circle cx="48" cy="46" r="36" fill="none" stroke="#fff1cc" stroke-opacity=".55"/>
+    <g fill="#fff1cc" stroke="#392846" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${motif}</g>
+  </svg>`;
+}
+
+function badgeCard(badge, stamped = false) {
+  const earned = state.earnedBadges.includes(badge.id);
+  const src = badge.image ? asset(badge.image) : "data:image/svg+xml," + encodeURIComponent(badgeArt(badge));
+  return `<li class="reward-card${earned ? " earned" : ""}${stamped ? " reward-stamp" : ""}">
+    <img class="reward-art" src="${src}" alt="" width="64" height="64">
+    <div><h4>${badge.name}</h4><p>${badge.condition}</p>
+      <span class="reward-state">${earned ? "Earned" : '<span class="reward-lock" aria-hidden="true"></span> Locked'}</span>
+    </div>
+  </li>`;
+}
+
 function badgesView() {
   return `<section class="badge-section" aria-labelledby="badges-heading">
     <h3 id="badges-heading">Badges</h3>
-    <ul class="badge-grid">${badges.map((badge) => {
-      const earned = state.earnedBadges.includes(badge.id);
-      return `<li class="reward-card${earned ? " earned" : ""}">
-        <span class="reward-icon" aria-hidden="true">${badge.icon}</span>
-        <div><h4>${badge.name}</h4><p>${badge.condition}</p></div>
-        <span class="reward-state"><span aria-hidden="true">${earned ? "✓" : "🔒"}</span> <span class="sr-only">${earned ? "Earned" : "Locked"}</span></span>
-      </li>`;
-    }).join("")}</ul>
+    <ul class="badge-grid">${badges.map((badge) => badgeCard(badge)).join("")}</ul>
   </section>`;
 }
 
@@ -232,9 +256,9 @@ function mapView(kind) {
   return `${header(crumb, !inTown)}
     <main id="main" tabindex="-1" class="shell map-screen ${kind}">
       <div class="map-heading">
-        <section class="section-title">${inTown ? "" : '<p class="eyebrow">CHAPTER 01 · MONDAY</p>'}
+        <section class="section-title">${inTown ? "" : '<p class="eyebrow">SCHOOL · MONDAY</p>'}
           <h1>${inTown ? `${escapeHtml(playerName())}, Welcome to Morningside` : "Morningside High"}</h1>
-          <p>${inTown ? "Click anywhere to explore the town" : "Follow the school day: classroom → cafeteria → gym. Other locations are previews."}</p>
+          <p>${inTown ? "Click anywhere to explore the town" : "Explore School cases and track your progress in your Player Profile."}</p>
         </section>
         ${inTown ? accountButton() : '<button class="secondary" data-action="town">Back to town</button>'}
       </div>
@@ -245,10 +269,11 @@ function mapView(kind) {
             <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
             ${places.map((place) => {
               const visit = !inTown && state.visited.includes(place.id);
-              const done = !inTown && state.completed.includes(place.id);
-              const current = inTown ? place.id === "school" : visit;
+              const caseId = inTown ? null : segmentForPlace(place.id);
+              const done = caseId && caseComplete(caseId);
+              const current = inTown ? place.id === "school" : caseId && (caseUnlocked(caseId) || done);
               return `<button class="map-pin${current ? " lit" : ""}" style="--x:${place.x}%;--y:${place.y}%"
-                type="button" data-place="${place.id}" aria-label="${place.label}${inTown && !current ? ", coming soon" : done ? ", story complete" : visit ? ", explored" : ""}">
+                type="button" data-place="${place.id}" aria-label="${place.label}${inTown && !current ? ", coming soon" : caseId ? ", " + caseStatus(caseId) : visit ? ", explored" : ""}">
                 <span class="pin-dot" aria-hidden="true">${done ? "✓" : visit || inTown && current ? "✦" : "·"}</span>
                 <span class="pin-label">${place.label}</span>
               </button>`;
@@ -259,17 +284,18 @@ function mapView(kind) {
             <span class="key-help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span></div>
         </section>
         <aside class="map-guide">
-          ${inTown ? `<div class="guide-top"><p class="eyebrow">PLAYABLE CHAPTER</p><h2>A Day at School</h2>
+          ${inTown ? `<div class="guide-top"><p class="eyebrow">SCHOOL</p><h2>A Day at School</h2>
             <p>Spirit Week is underway. See what happens when Monday goes off script.</p>
             <button type="button" class="primary full" data-place="school">Enter school</button></div>`
           : upNextCard()}
           <ul class="place-list" aria-label="${inTown ? "Town locations" : "Campus locations"}">
             ${(inTown ? places.filter((place) => place.id !== "school") : places).map((place) => {
               const lit = !inTown && state.visited.includes(place.id);
-              const complete = !inTown && state.completed.includes(place.id);
-              return `<li><button type="button" data-place="${place.id}" class="place-row" aria-label="${place.label}${inTown ? ", coming soon" : complete ? ", story complete" : lit ? ", explored" : ""}">
+              const caseId = inTown ? null : segmentForPlace(place.id);
+              const complete = caseId && caseComplete(caseId);
+              return `<li><button type="button" data-place="${place.id}" class="place-row" aria-label="${place.label}${inTown ? ", coming soon" : caseId ? ", " + caseStatus(caseId) : lit ? ", explored" : ""}">
                 <span class="place-dot${lit ? " lit" : ""}" aria-hidden="true">${complete ? "✓" : lit ? "✦" : "·"}</span>
-                <span>${place.label}</span>${inTown ? '<span class="row-status">Soon</span>' : ""}
+                <span>${place.label}</span>${caseId ? `<span class="row-status">${caseStatus(caseId)}</span>` : '<span class="row-status">Soon</span>'}
               </button></li>`;
             }).join("")}
           </ul>
@@ -290,8 +316,40 @@ const segmentOf = (id) => GAME.segments[id];
 const runSeg = () => segmentOf(state.story.seg);
 const runNode = () => runSeg().nodes?.[state.story.node];
 const nextScheduled = () => GAME.schedule[state.day];
-const caseSegments = GAME.schedule.filter((id) => segmentOf(id).kind === "case");
-const segmentForPlace = (placeId) => GAME.schedule.find((id) => segmentOf(id).mapPlace === placeId);
+const segmentForPlace = (placeId) => caseSegments.find((id) => segmentOf(id).mapPlace === placeId);
+const caseComplete = (id) => state.completed.includes(id);
+const caseUnlocked = (id) => schoolCases.find((entry) => entry.id === id)?.requires.every(caseComplete) ?? false;
+const canResume = (id) => state.story?.seg === id && !state.story.ended &&
+  Boolean(segmentOf(id)?.nodes?.[state.story.node]);
+
+function caseStatus(id) {
+  if (caseComplete(id)) return "Completed";
+  if (!caseUnlocked(id)) return "Locked";
+  return canResume(id) ? "In Progress" : "Available";
+}
+
+function prerequisiteText(id) {
+  const remaining = schoolCases.find((entry) => entry.id === id).requires
+    .filter((required) => !caseComplete(required)).map((required) => segmentOf(required).title);
+  return "Complete " + remaining.join(" and ") + " first.";
+}
+
+function currentObjective() {
+  return caseSegments.find((id) => !caseComplete(id) && caseUnlocked(id));
+}
+
+function openCase(id) {
+  if (!caseUnlocked(id) && !caseComplete(id)) return showLater(id);
+  if (canResume(id)) return goTo("story");
+  if (!caseComplete(id)) state.day = GAME.schedule.indexOf(id);
+  startSegment(id);
+}
+
+function objectiveButton() {
+  const id = currentObjective();
+  if (!id) return '<button type="button" class="primary full" data-action="notebook">Review Notebook</button>';
+  return `<button type="button" class="primary full" data-action="current-objective">${canResume(id) ? "Resume Case" : "Start Case"}</button>`;
+}
 const ENDING_NAMES = { good: "You Made a Difference", recovered: "Back on Track", bad: "Someone Had to Step In" };
 
 /* ---------- conditions and lines ---------- */
@@ -534,11 +592,14 @@ function finishCase() {
   run.memory.forEach((item) => { if (!state.memory.includes(item)) state.memory.push(item); });
   state.endings[id] = type;
   state.scrapbook[id] = { ending: type, stickers: [...run.stickers], history: run.history.length };
-  if (!state.completed.includes(seg.mapPlace)) state.completed.push(seg.mapPlace);
-  awardBadge(seg.mapPlace);
-  const firstTime = nextScheduled() === id;
-  if (firstTime) state.day += 1;
-  run.ended = { type, firstTime };
+  const firstTime = !caseComplete(id);
+  const lockedBefore = caseSegments.filter((caseId) => !caseUnlocked(caseId));
+  if (firstTime) state.completed.push(id);
+  const newBadges = awardBadges();
+  pendingStamps = newBadges;
+  const newLocations = lockedBefore.filter((caseId) => caseUnlocked(caseId) && !caseComplete(caseId));
+  if (nextScheduled() === id) state.day += 1;
+  run.ended = { type, firstTime, newBadges, newLocations };
   run.feed = [...run.feed, ...resolveLines(seg.endings[type].lines)];
 }
 
@@ -570,7 +631,7 @@ function continueDay() {
 /* ---------- views ---------- */
 
 function storyHeading(seg, run) {
-  const caseInfo = seg.kind === "case" ? ` · Case ${seg.caseNo + 1} of ${caseSegments.length}` : "";
+  const caseInfo = seg.kind === "case" ? ` · Case ${caseSegments.indexOf(run.seg) + 1} of ${caseSegments.length}` : "";
   return `<div class="story-heading">
     <div class="section-title"><p class="eyebrow">${escapeHtml(seg.label)} · ${seg.time}${caseInfo}</p>
       <h1>${escapeHtml(run.ended ? ENDING_NAMES[run.ended.type] : seg.title)}</h1></div>
@@ -699,19 +760,30 @@ function endingArea(seg, run) {
   }
   const page = state.scrapbook[run.seg];
   const endingData = seg.endings[end.type];
+  const rewards = badges.filter(({ id }) => end.newBadges?.includes(id));
+  const stamps = pendingStamps;
+  pendingStamps = [];
+  const next = currentObjective();
   return `<section class="ending ${end.type}">
     <div class="feed">${run.feed.map(lineHtml).join("")}</div>
     <div class="notebook-page">
-      <p class="eyebrow">SPIRIT WEEK NOTEBOOK · NEW PAGE</p>
+      <p class="eyebrow">${end.firstTime ? "CASE COMPLETED · NOTEBOOK ENTRY UNLOCKED" : "CASE REVIEWED · NOTEBOOK UPDATED"}</p>
+      <h2>${escapeHtml(seg.title)}</h2>
+      <p class="ending-tag ${end.type}">${ENDING_NAMES[end.type]}</p>
       ${clueImageHtml(endingData.image, "photo")}
       ${stickerRow(page.stickers)}
       <h2>Care card</h2>
       <ol class="care-card">${seg.careCard.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol>
       <p class="fine">Simulated decision practice. It doesn't certify physical first-aid skills.</p>
     </div>
+    ${rewards.length ? `<section class="result-rewards"><h3>Badges earned</h3>
+      <ul class="badge-grid">${rewards.map((badge) => badgeCard(badge, stamps.includes(badge.id))).join("")}</ul></section>` : ""}
+    ${end.newLocations?.length ? `<p class="result-unlock">Now open: ${end.newLocations.map((id) => escapeHtml(segmentOf(id).label)).join(", ")}</p>` : ""}
+    <p>${next ? `Up next: ${escapeHtml(segmentOf(next).title)}` : "All available cases completed"}</p>
     <div class="dialogue-actions">
       <button class="secondary" data-action="replay">Replay case</button>
-      <button class="primary" id="continue-btn" data-action="continue-day">${end.firstTime ? "Continue the day" : "Campus map"}</button>
+      <button class="secondary" data-action="leave-story">Campus map</button>
+      ${objectiveButton()}
     </div></section>`;
 }
 
@@ -785,14 +857,14 @@ function chapterEndView() {
 }
 
 function notebookHtml() {
-  const pages = caseSegments.filter((id) => state.scrapbook[id]);
+  const pages = [...caseSegments, "classroom"].filter((id) => state.scrapbook[id]);
   if (!pages.length) return '<p>Your Spirit Week notebook is empty. Finish a case to add a page.</p>';
   return `<div class="notebook">${pages.map((id) => {
     const seg = segmentOf(id);
     const page = state.scrapbook[id];
-    return `<section class="notebook-page">
+    return `<section class="notebook-page" data-case-id="${id}">
       <p class="eyebrow">${escapeHtml(seg.time)} · ${escapeHtml(seg.label)}</p>
-      <h2>${escapeHtml(seg.title)}</h2>
+      <h2>${escapeHtml(seg.title)}${id === "classroom" ? " · Archived cut case" : ""}</h2>
       <p class="ending-tag ${page.ending}">${ENDING_NAMES[page.ending]}</p>
       ${clueImageHtml(seg.endings[page.ending].image, "photo")}
       ${stickerRow(page.stickers)}
@@ -891,8 +963,7 @@ function visitPlace(id) {
     }
     const segId = segmentForPlace(id);
     if (!segId) return showPreview(place);
-    if (nextScheduled() === segId || state.completed.includes(id)) startSegment(segId);
-    else showLater(segmentOf(segId));
+    openCase(segId);
   });
 }
 
@@ -904,24 +975,13 @@ function rememberLocation(id) {
 
 /* The next thing on the schedule, as shown on the campus map. */
 function upNextCard() {
-  const next = nextScheduled();
-  if (!next) return `<div class="guide-top"><p class="eyebrow">CHAPTER 01</p><h2>Monday survived</h2>
-    <p>Replay any case from the map, or open your notebook.</p>
-    <button type="button" class="secondary full" data-action="notebook">Open notebook</button></div>`;
-  const seg = segmentOf(next);
-  const where = seg.kind === "case" ? `Walk to the ${seg.label.toLowerCase()} or press the button.` : "";
-  return `<div class="guide-top"><p class="eyebrow">UP NEXT · ${seg.time}</p><h2>${escapeHtml(seg.title)}</h2>
-    <p>${escapeHtml(seg.label)}. ${where}</p>
-    <button type="button" class="primary full" data-action="continue-day-map">Continue the day</button>
-    <button type="button" class="secondary full" data-action="notebook">Open notebook</button></div>`;
-}
-
-function continueFromMap() {
-  const next = nextScheduled();
-  if (!next) return;
-  const seg = segmentOf(next);
-  if (seg.kind === "case") visitPlace(seg.mapPlace);
-  else startSegment(next);
+  const id = currentObjective();
+  const seg = id && segmentOf(id);
+  return `<div class="guide-top"><p class="eyebrow">SCHOOL</p>
+    <h2>${seg ? escapeHtml(seg.title) : "All available cases completed"}</h2>
+    ${seg ? `<p>${escapeHtml(seg.label)}</p>` : ""}
+    ${objectiveButton()}
+  </div>`;
 }
 
 function openDialog(content, label, { drawer = false, trigger = document.activeElement } = {}) {
@@ -941,7 +1001,7 @@ function openDialog(content, label, { drawer = false, trigger = document.activeE
 function showPreview(place) {
   if (state.screen === "campus") {
     openDialog(`<div class="dialog-inner"><span class="soon-badge">Preview</span>
-      <h2>${escapeHtml(place.label)}</h2><p>Nothing happens here in Chapter 01. This spot is a preview.</p>
+      <h2>${escapeHtml(place.label)}</h2><p>This location is coming soon.</p>
       <button class="primary full" data-action="close-modal">Back to map</button></div>`, place.label + " preview");
     return;
   }
@@ -953,10 +1013,11 @@ function showPreview(place) {
     </div>`, place.title + " chapter preview");
 }
 
-function showLater(seg) {
-  openDialog(`<div class="dialog-inner"><span class="soon-badge">Later today</span>
-    <h2>${escapeHtml(seg.title)}</h2><p>${escapeHtml(seg.time)}. Follow the school day first — check “Up next” on the map.</p>
-    <button class="primary full" data-action="close-modal">Back to map</button></div>`, seg.title + " later today");
+function showLater(id) {
+  const seg = segmentOf(id);
+  openDialog(`<div class="dialog-inner"><span class="soon-badge">Locked</span>
+    <h2>${escapeHtml(seg.title)}</h2><p>${escapeHtml(prerequisiteText(id))}</p>
+    <button class="primary full" data-action="close-modal">Back to map</button></div>`, seg.title);
 }
 
 function showProfile(trigger) {
@@ -967,29 +1028,56 @@ function showProfile(trigger) {
     document.querySelector(".walk-target")?.classList.remove("visible");
     persist();
   }
-  const completed = caseSegments.filter((id) => state.completed.includes(segmentOf(id).mapPlace)).length;
+  const completed = caseSegments.filter(caseComplete).length;
+  const next = currentObjective();
   openDialog(`<div class="dialog-inner account-content">
     <div class="account-drawer-heading">
-      <h2>Account Dashboard</h2>
+      <h2>Player Profile</h2>
       <button type="button" class="secondary" data-action="close-modal" autofocus>Close</button>
     </div>
     <div class="account-identity">
-      <img src="${profileImage()}" alt="${chosenAvatar().title}">
+      <img src="${profileImage()}" alt="">
       <div><h3>${escapeHtml(playerName())}</h3><p>${escapeHtml(state.account)}</p></div>
     </div>
+    <section class="profile-objective" aria-labelledby="objective-heading">
+      <h3 id="objective-heading">Current Objective</h3>
+      <p><strong>${next ? escapeHtml(segmentOf(next).title) : "All available cases completed"}</strong></p>
+      ${next ? `<p>${escapeHtml(segmentOf(next).label)}</p>` : ""}
+      ${objectiveButton()}
+    </section>
     <section class="account-progress" aria-labelledby="progress-heading">
-      <h3 id="progress-heading">Game progress</h3>
-      <p>Chapter 1 · ${completed} of ${caseSegments.length} cases completed</p>
-      <progress max="${caseSegments.length}" value="${completed}" aria-labelledby="progress-heading"></progress>
+      <h3 id="progress-heading">School · Case Progress</h3>
+      <p id="progress-count">${completed} of ${caseSegments.length} cases completed</p>
+      <div class="case-progress-track" style="--case-count:${caseSegments.length}" role="progressbar"
+        aria-labelledby="progress-heading" aria-valuemin="0" aria-valuemax="${caseSegments.length}"
+        aria-valuenow="${completed}" aria-valuetext="${completed} of ${caseSegments.length} cases completed">
+        ${caseSegments.map((_, index) => `<span class="${index < completed ? "filled" : ""}"></span>`).join("")}
+      </div>
+      <ul class="profile-cases">${schoolCases.map(({ id, topic }) => {
+        const seg = segmentOf(id);
+        const status = caseStatus(id);
+        return `<li class="profile-case">
+          <h4>${escapeHtml(seg.title)}</h4>
+          <p>${escapeHtml(seg.label)} · ${escapeHtml(topic)}</p>
+          <span class="case-status" data-status="${status}">${status}</span>
+          ${status === "Locked" ? `<p class="case-prerequisite">${escapeHtml(prerequisiteText(id))}</p>` : ""}
+        </li>`;
+      }).join("")}</ul>
     </section>
     ${badgesView()}
-    <div class="account-tools">
-      <button class="secondary" data-action="notebook">Open notebook</button>
-      <button class="secondary" data-action="edit-avatar">Change character</button>
-      <button class="secondary" data-action="reset-day-ask">Restart the day</button>
-      <button class="secondary" data-action="sign-out-ask">Sign out</button>
-    </div>
-  </div>`, "Account Dashboard", { drawer: true, trigger });
+    <section class="profile-notebook">
+      <h3>Notebook</h3>
+      <button type="button" class="secondary" data-action="notebook">Review Notebook</button>
+    </section>
+    <section class="profile-settings">
+      <h3>Settings</h3>
+      <div class="account-tools">
+        <button class="secondary" data-action="edit-avatar">Change Character</button>
+        <button class="secondary" data-action="reset-day-ask">Restart the Day</button>
+        <button class="secondary" data-action="sign-out-ask">Sign Out</button>
+      </div>
+    </section>
+  </div>`, "Player Profile", { drawer: true, trigger });
 }
 
 const actions = {
@@ -1006,11 +1094,11 @@ const actions = {
   notebook: () => { document.querySelector("#game-dialog")?.close(); showNotebook(); },
   "close-modal": () => document.querySelector("#game-dialog")?.close(),
   "leave-story": () => goTo("campus"),
-  "continue-day-map": continueFromMap,
-  "continue-day": () => {
-    const run = state.story;
-    if (run.ended?.firstTime) continueDay();
-    else { state.story = null; goTo("campus"); }
+  "current-objective": () => {
+    const id = currentObjective();
+    if (!id) return;
+    document.querySelector("#game-dialog")?.close();
+    openCase(id);
   },
   replay: () => startSegment(state.story.seg),
   "retry-checkpoint": retryCheckpoint,
@@ -1033,10 +1121,10 @@ const actions = {
     goTo("chapter-end");
   },
   "reset-day-ask": () => askConfirm("Restart Monday?",
-    "You'll go back to homeroom. Your notebook and this day's progress will be cleared.", "Restart the day", "reset-day"),
+    "You'll return to the town map. Your School case progress, notebook and badges will be cleared.", "Restart the day", "reset-day"),
   "reset-day": () => {
     document.querySelector("#game-dialog")?.close();
-    Object.assign(state, { day: 0, memory: [], endings: {}, scrapbook: {}, completed: [], visited: [], story: null, checkAnswers: null });
+    Object.assign(state, { day: 0, memory: [], endings: {}, scrapbook: {}, completed: [], earnedBadges: [], visited: [], story: null, checkAnswers: null });
     goTo("town");
   },
   "sign-out-ask": () => askConfirm("Start as a new player?",
@@ -1045,8 +1133,7 @@ const actions = {
     document.querySelector("#game-dialog")?.close();
     state = freshProfile();
     pendingAvatar = null;
-    clearTimeout(badgeTimer);
-    badgeToast.hidden = true;
+    pendingStamps = [];
     persist();
     goTo("title");
     announce("Signed out.");
@@ -1176,7 +1263,10 @@ app.addEventListener("submit", (event) => {
   }
 });
 
-if (state.account) state.screen = state.characterReady ? (state.screen === "campus" ? "campus" : "town") : "avatar";
+if (state.account) {
+  if (!state.characterReady) state.screen = "avatar";
+  else if (!(state.screen === "story" && state.story) && state.screen !== "campus") state.screen = "town";
+}
 else state.screen = "title";
 persist();
 render();
