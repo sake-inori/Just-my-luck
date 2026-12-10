@@ -152,7 +152,7 @@ function openingControls(creatingAccount) {
         <form id="account-form" novalidate>
           <label for="account-email">Email address</label>
           <div class="form-row">
-            <input id="account-email" name="account" type="email" maxlength="254" autocomplete="email"
+            <input id="account-email" name="account" type="email" value="player@example.com" maxlength="254" autocomplete="email"
               aria-describedby="account-email-error" required>
             <button class="primary" type="submit">Create Account</button>
           </div>
