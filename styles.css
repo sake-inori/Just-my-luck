@@ -449,38 +449,6 @@ dialog::backdrop { background: #221a3c8a; }
 
 
 /* Game entry and main menu */
-.welcome-copy h1 {
-  max-width: 10ch;
-  font-size: clamp(3.2rem, 7vw, 6.3rem);
-}
-.menu-cover {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  align-items: end;
-  min-height: clamp(22rem, 48vw, 36rem);
-  overflow: hidden;
-  border-radius: 24px;
-  background: var(--purple-dark);
-  color: white;
-}
-.menu-cover > img, .menu-cover::after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.menu-cover > img { z-index: -2; object-fit: cover; object-position: center 38%; }
-.menu-cover::after {
-  z-index: -1;
-  content: "";
-  background: linear-gradient(0deg, #211634 0%, #211634b8 25%, transparent 78%);
-}
-.cover-copy { padding: clamp(1.5rem, 4vw, 3.5rem); }
-.cover-copy h1 { color: inherit; font-size: clamp(2.5rem, 6vw, 5.5rem); }
-.cover-copy p { margin: .5rem 0 1.3rem; }
-.cover-copy .primary { background: var(--gold); color: var(--ink); }
-.cover-copy .primary:hover { background: #ffe1a3; color: var(--ink); }
 .character-setup { display: grid; justify-items: center; gap: 1.25rem; padding-block: 1.5rem 3rem; }
 .character-setup .section-title { text-align: center; }
 .character-options {
@@ -503,7 +471,7 @@ dialog::backdrop { background: #221a3c8a; }
 .primary:disabled { opacity: .52; cursor: default; transform: none; }
 .app-header .account-chip img, .profile-dialog > img { object-position: center 12%; }
 .badge-section { padding-block: 2rem 3rem; }
-.badge-section h2 { margin: 0 0 1rem; }
+.badge-section h3 { margin: 0 0 1rem; }
 .badge-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
@@ -523,7 +491,7 @@ dialog::backdrop { background: #221a3c8a; }
   color: var(--muted);
   background: var(--card);
 }
-.reward-card h3, .reward-card p { margin: 0; }
+.reward-card h4, .reward-card p { margin: 0; }
 .reward-card p { font-size: .9rem; }
 .reward-icon {
   display: grid;
@@ -556,4 +524,94 @@ dialog::backdrop { background: #221a3c8a; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 @media (prefers-reduced-motion: reduce) {
   .primary, .secondary, .character-option { transition: none; }
+}
+
+/* Full-screen title and account drawer */
+.opening {
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  background:
+    linear-gradient(180deg, #21163440, #21163400 68%),
+    url("assets/town.jpg") center 52% / cover no-repeat;
+}
+.opening-content {
+  width: min(100%, 40rem);
+  margin-block-start: clamp(2rem, 14svh, 9rem);
+  display: grid;
+  justify-items: center;
+  gap: clamp(.8rem, 3svh, 1.6rem);
+}
+.opening h1 {
+  margin: 0;
+  color: #fff9e9;
+  font-size: clamp(2.1rem, 7.2vw, 6.3rem);
+  line-height: .98;
+  text-align: center;
+  text-shadow: 0 3px 22px #211634bb, 0 2px 4px #211634;
+}
+.opening-panel.welcome-form {
+  width: min(100%, 27rem);
+  min-height: 9rem;
+  margin: 0;
+  padding: clamp(.8rem, 3vw, 1.15rem);
+  border: 1px solid #fff9eeaa;
+  border-radius: 22px;
+  background: #fff9eef2;
+  box-shadow: 0 12px 40px #21163438;
+}
+.opening-panel input { min-width: 0; font-size: 1rem; }
+.opening-panel .fine { margin-bottom: 0; }
+.opening-begin p { margin: 0 0 .8rem; }
+.email-error { color: #a12637; font-size: .9rem; margin: .45rem 0 0; }
+.opening-panel input[aria-invalid="true"] { border-color: #a12637; }
+.character-option { border: 2px solid transparent; }
+.character-option[aria-pressed="true"] { transform: translateY(-4px); }
+.town .map-heading > .account-chip { max-width: none; min-height: 44px; }
+.map-pin:active .pin-dot, .place-row:active, .account-chip:active { transform: scale(.96); }
+.map-pin:focus-visible, .place-row:focus-visible, .account-chip:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 4px;
+}
+dialog.account-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(100%, 27rem);
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border-radius: 22px 0 0 22px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--card);
+  box-shadow: -10px 0 42px #21163435;
+}
+.account-drawer::backdrop { background: #21163443; }
+.account-drawer[open] { animation: drawer-in .22s ease-out; }
+@keyframes drawer-in { from { transform: translateX(100%); } }
+.account-content { display: grid; gap: 1.15rem; }
+.account-content h2, .account-content h3, .account-content h4, .account-content p { margin: 0; }
+.account-drawer-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.account-drawer-heading h2 { font-size: clamp(1.3rem, 4vw, 1.8rem); }
+.account-identity { display: flex; gap: .8rem; align-items: center; overflow-wrap: anywhere; }
+.account-identity img { width: 64px; height: 64px; object-fit: cover; object-position: center 12%; background: var(--purple-light); border-radius: 50%; }
+.account-content .badge-section { padding: 0; }
+.account-content .badge-grid { margin-top: .5rem; }
+.account-progress progress { width: 100%; accent-color: var(--purple); }
+.account-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.badge-toast:not([hidden]) { animation: badge-in .2s ease-out; }
+@keyframes badge-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 900px) and (orientation: portrait) {
+  .opening { background-position: center, 48% center; }
+  .opening-content { margin-block-start: 16svh; }
+}
+@media (max-height: 520px) {
+  .opening-content { margin-block-start: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-drawer[open], .badge-toast:not([hidden]) { animation: none; }
 }

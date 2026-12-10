@@ -75,7 +75,6 @@ try {
 }
 
 let animation = null;
-let modalReturn = null;
 let pendingAvatar = null;
 let badgeTimer;
 
@@ -101,7 +100,7 @@ function announce(message) {
 }
 
 function goTo(screen) {
-  const pageTransition = ["account", "welcome", "avatar", "dashboard"].includes(screen);
+  const pageTransition = ["account", "welcome", "avatar", "town"].includes(screen);
   state.screen = screen;
   persist();
   if (pageTransition && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -121,53 +120,48 @@ function awardBadge(place) {
   badgeTimer = setTimeout(() => { badgeToast.hidden = true; }, 4200);
 }
 
-function header(current) {
+function accountButton() {
+  return `<button type="button" class="account-chip" data-action="profile" aria-haspopup="dialog">
+    <img src="${profileImage()}" alt=""><span>Account</span><span class="chevron" aria-hidden="true"></span>
+  </button>`;
+}
+
+function header(current, showAccount = true) {
   const hasCharacter = state.account && state.characterReady;
   return `<header class="app-header">
-    <button class="wordmark" data-action="${hasCharacter ? "dashboard" : state.account ? "welcome" : "account"}"
+    <button class="wordmark" data-action="${hasCharacter ? "town" : state.account ? "welcome" : "account"}"
       aria-label="Just My Luck home">
       <span class="wordmark-icon" aria-hidden="true">ϟ</span>
       <span>JUST MY<br>LUCK<span class="ink-accent">!</span></span>
     </button>
     ${current ? `<div class="header-location">${current}</div>` : ""}
-    ${hasCharacter ? `<button class="account-chip" data-action="profile">
-        <img src="${profileImage()}" alt=""><span>${escapeHtml(playerName())}</span>
-        <span class="chevron" aria-hidden="true"></span></button>`
-      : '<span class="header-note">Morningside <span aria-hidden="true">✳</span></span>'}
+    ${hasCharacter ? (showAccount ? accountButton() : "") :
+      '<span class="header-note">Morningside <span aria-hidden="true">✳</span></span>'}
   </header>`;
 }
 
-function accountView() {
-  return `${header("")}
-    <main id="main" tabindex="-1" class="welcome shell">
-      <section class="welcome-copy">
-        <h1>JUST MY LUCK<span class="ink-accent">!</span></h1>
-        <form class="welcome-form" id="account-form">
-          <h2>Create your account</h2>
+function openingView() {
+  const registered = state.screen === "welcome";
+  return `<main id="main" tabindex="-1" class="opening">
+    <div class="opening-content">
+      <h1>JUST MY LUCK<span class="ink-accent">!</span></h1>
+      <section class="welcome-form opening-panel" aria-label="${registered ? "Welcome" : "Create your account"}">
+        ${registered ? `<div class="opening-begin">
+          <p>It's Spirit Week at Morningside High. What could possibly go wrong?</p>
+          <button type="button" class="primary full" data-action="edit-avatar">Begin</button>
+        </div>` : `<form id="account-form" novalidate>
           <label for="account-email">Email address</label>
           <div class="form-row">
-            <input id="account-email" name="account" type="email" maxlength="254" autocomplete="email" required>
+            <input id="account-email" name="account" type="email" maxlength="254" autocomplete="email"
+              aria-describedby="account-email-error" required>
             <button class="primary" type="submit">Create Account</button>
           </div>
+          <p id="account-email-error" class="email-error" role="alert" hidden>Enter a valid email address.</p>
           <p class="fine">Your profile and progress are saved in this browser.</p>
-        </form>
+        </form>`}
       </section>
-      <div class="welcome-art"><img src="${asset("town.jpg")}" alt="A miniature lakeside town with a brick school, library, home and diner"></div>
-    </main>`;
-}
-
-function welcomeView() {
-  return `${header("")}
-    <main id="main" tabindex="-1" class="shell">
-      <section class="menu-cover game-cover">
-        <img src="${asset("town.jpg")}" alt="">
-        <div class="cover-copy">
-          <h1>JUST MY LUCK!</h1>
-          <p>It's Spirit Week at Morningside High. What could possibly go wrong?</p>
-          <button type="button" class="primary" data-action="edit-avatar">Begin</button>
-        </div>
-      </section>
-    </main>`;
+    </div>
+  </main>`;
 }
 
 function avatarView() {
@@ -187,30 +181,18 @@ function avatarView() {
     </main>`;
 }
 
-function dashboardView() {
-  const started = state.day > 0 || state.story;
-  return `${header("")}
-    <main id="main" tabindex="-1" class="shell dashboard">
-      <section class="menu-cover chapter-cover">
-        <img src="${asset("campus.jpg")}" alt="">
-        <div class="cover-copy">
-          <h1>Chapter 1: School</h1>
-          <p>Spirit Week is underway at Morningside High.</p>
-          <button type="button" class="primary" data-action="resume">${started ? "Continue" : "Start Chapter"}</button>
-        </div>
-      </section>
-      <section class="badge-section" aria-labelledby="badges-heading">
-        <h2 id="badges-heading">Badges</h2>
-        <ul class="badge-grid">${badges.map((badge) => {
-          const earned = state.earnedBadges.includes(badge.id);
-          return `<li class="reward-card${earned ? " earned" : ""}">
-            <span class="reward-icon" aria-hidden="true">${badge.icon}</span>
-            <div><h3>${badge.name}</h3><p>${badge.condition}</p></div>
-            <span class="reward-state"><span aria-hidden="true">${earned ? "✓" : "🔒"}</span> <span class="sr-only">${earned ? "Earned" : "Locked"}</span></span>
-          </li>`;
-        }).join("")}</ul>
-      </section>
-    </main>`;
+function badgesView() {
+  return `<section class="badge-section" aria-labelledby="badges-heading">
+    <h3 id="badges-heading">Badges</h3>
+    <ul class="badge-grid">${badges.map((badge) => {
+      const earned = state.earnedBadges.includes(badge.id);
+      return `<li class="reward-card${earned ? " earned" : ""}">
+        <span class="reward-icon" aria-hidden="true">${badge.icon}</span>
+        <div><h4>${badge.name}</h4><p>${badge.condition}</p></div>
+        <span class="reward-state"><span aria-hidden="true">${earned ? "✓" : "🔒"}</span> <span class="sr-only">${earned ? "Earned" : "Locked"}</span></span>
+      </li>`;
+    }).join("")}</ul>
+  </section>`;
 }
 
 function miniAvatar() {
@@ -229,17 +211,16 @@ function mapView(kind) {
   const inTown = kind === "town";
   const places = inTown ? town : campus;
   const { x, y } = state.positions[kind];
-  const visited = state.visited.length;
   const crumb = inTown ? '<span>Town map</span>' :
     '<button class="crumb" data-action="town">Town map</button><span class="crumb-divider">/</span><span>Campus map</span>';
-  return `${header(crumb)}
+  return `${header(crumb, !inTown)}
     <main id="main" tabindex="-1" class="shell map-screen ${kind}">
       <div class="map-heading">
         <section class="section-title"><p class="eyebrow">${inTown ? "TOWN MAP" : "CHAPTER 01 · MONDAY"}</p>
           <h1>${inTown ? "Morningside" : "Morningside High"}</h1>
           <p>${inTown ? "Walk around town or head to school." : "Follow the school day: classroom → cafeteria → gym. Other locations are previews."}</p>
         </section>
-        ${!inTown ? '<button class="secondary" data-action="town">Back to town</button>' : ""}
+        ${inTown ? accountButton() : '<button class="secondary" data-action="town">Back to town</button>'}
       </div>
       <div class="map-layout">
         <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
@@ -816,9 +797,7 @@ function render(focusMain = false) {
   else if (state.screen === "chapter-end") app.innerHTML = chapterEndView();
   else if (state.screen === "town" || state.screen === "campus") app.innerHTML = mapView(state.screen);
   else if (state.screen === "avatar") app.innerHTML = avatarView();
-  else if (state.screen === "welcome") app.innerHTML = welcomeView();
-  else if (state.screen === "dashboard") app.innerHTML = dashboardView();
-  else app.innerHTML = accountView();
+  else app.innerHTML = openingView();
   if (focusMain) {
     document.querySelector("#main").focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -889,7 +868,8 @@ function visitPlace(id) {
   walkTo(place.x, place.y, () => {
     if (kind === "town") {
       if (id !== "school") return showPreview(place);
-      if (state.day === 0) startSegment(GAME.schedule[0]);
+      if (state.story) goTo("story");
+      else if (state.day === 0) startSegment(GAME.schedule[0]);
       else goTo("campus");
       return;
     }
@@ -928,17 +908,16 @@ function continueFromMap() {
   else startSegment(next);
 }
 
-function openDialog(content, label) {
-  modalReturn = document.activeElement;
+function openDialog(content, label, { drawer = false, trigger = document.activeElement } = {}) {
   const dialog = document.createElement("dialog");
   dialog.id = "game-dialog";
+  if (drawer) dialog.classList.add("account-drawer");
   dialog.setAttribute("aria-label", label);
   dialog.innerHTML = content;
   app.append(dialog);
   dialog.addEventListener("close", () => {
     dialog.remove();
-    if (modalReturn?.isConnected) modalReturn.focus({ preventScroll: true });
-    modalReturn = null;
+    if (trigger?.isConnected && !document.querySelector("#game-dialog")) trigger.focus({ preventScroll: true });
   });
   dialog.showModal();
 }
@@ -964,27 +943,42 @@ function showLater(seg) {
     <button class="primary full" data-action="close-modal">Back to map</button></div>`, seg.title + " later today");
 }
 
-function showProfile() {
-  openDialog(`<div class="dialog-inner profile-dialog">
-    <img src="${profileImage()}" alt=""><p class="eyebrow">PLAY PROFILE</p>
-    <h2>${escapeHtml(playerName())}</h2>
-    <p>Account: ${escapeHtml(state.account)}<br>${Object.keys(state.scrapbook).length} of ${caseSegments.length} cases in your notebook.</p>
-    <button class="primary full" data-action="notebook">Open notebook</button>
-    <button class="secondary full" data-action="edit-avatar">Change character</button>
-    <button class="secondary full" data-action="reset-day-ask">Restart the day</button>
-    <button class="secondary full" data-action="sign-out-ask">Sign out</button>
-    <button class="secondary full" data-action="close-modal">Close</button>
-  </div>`, "Play profile");
+function showProfile(trigger) {
+  if (animation !== null) {
+    cancelWalk();
+    document.querySelector(".mini-anchor")?.classList.remove("walking");
+    document.querySelector(".walk-line")?.classList.remove("visible");
+    document.querySelector(".walk-target")?.classList.remove("visible");
+    persist();
+  }
+  const completed = caseSegments.filter((id) => state.completed.includes(segmentOf(id).mapPlace)).length;
+  openDialog(`<div class="dialog-inner account-content">
+    <div class="account-drawer-heading">
+      <h2>Account Dashboard</h2>
+      <button type="button" class="secondary" data-action="close-modal" autofocus>Close</button>
+    </div>
+    <div class="account-identity">
+      <img src="${profileImage()}" alt="${chosenAvatar().title}">
+      <div><h3>${escapeHtml(playerName())}</h3><p>${escapeHtml(state.account)}</p></div>
+    </div>
+    <section class="account-progress" aria-labelledby="progress-heading">
+      <h3 id="progress-heading">Game progress</h3>
+      <p>Chapter 1 · ${completed} of ${caseSegments.length} cases completed</p>
+      <progress max="${caseSegments.length}" value="${completed}" aria-labelledby="progress-heading"></progress>
+    </section>
+    ${badgesView()}
+    <div class="account-tools">
+      <button class="secondary" data-action="notebook">Open notebook</button>
+      <button class="secondary" data-action="edit-avatar">Change character</button>
+      <button class="secondary" data-action="reset-day-ask">Restart the day</button>
+      <button class="secondary" data-action="sign-out-ask">Sign out</button>
+    </div>
+  </div>`, "Account Dashboard", { drawer: true, trigger });
 }
 
 const actions = {
   account: () => goTo("account"),
   welcome: () => goTo("welcome"),
-  dashboard: () => goTo("dashboard"),
-  resume: () => {
-    if (state.story) goTo("story");
-    else continueDay();
-  },
   town: () => goTo("town"),
   campus: () => goTo("campus"),
   "edit-avatar": () => {
@@ -998,7 +992,7 @@ const actions = {
     state.avatar = pendingAvatar;
     if (previousName && !state.names[state.avatar]) state.names[state.avatar] = previousName;
     state.characterReady = true;
-    goTo("dashboard");
+    goTo("town");
   },
   profile: showProfile,
   notebook: () => { document.querySelector("#game-dialog")?.close(); showNotebook(); },
@@ -1035,7 +1029,7 @@ const actions = {
   "reset-day": () => {
     document.querySelector("#game-dialog")?.close();
     Object.assign(state, { day: 0, memory: [], endings: {}, scrapbook: {}, completed: [], visited: [], story: null, checkAnswers: null });
-    goTo("dashboard");
+    goTo("town");
   },
   "sign-out-ask": () => askConfirm("Start as a new player?",
     "This signs out and clears this device's profile, character and notebook, then goes back to Create your account.", "Sign out", "sign-out"),
@@ -1071,7 +1065,7 @@ app.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (button) {
     const d = button.dataset;
-    if (d.action) actions[d.action]?.();
+    if (d.action) actions[d.action]?.(button);
     if (d.place) visitPlace(d.place);
     if (d.avatar !== undefined) {
       pendingAvatar = Number(d.avatar);
@@ -1127,6 +1121,10 @@ app.addEventListener("keydown", (event) => {
 });
 
 app.addEventListener("input", (event) => {
+  if (event.target.id === "account-email" && event.target.validity.valid) {
+    event.target.removeAttribute("aria-invalid");
+    document.querySelector("#account-email-error").hidden = true;
+  }
   if (event.target.id === "explain-text") {
     state.story.explain.text = event.target.value;
     persist();
@@ -1141,12 +1139,18 @@ app.addEventListener("submit", (event) => {
     if (state.story.explain.action && state.story.explain.clue) submitExplain();
   } else if (form.id === "account-form") {
     event.preventDefault();
-    if (!form.reportValidity()) return;
-    state.account = form.elements.account.value.trim();
+    const email = form.elements.account;
+    if (!email.validity.valid) {
+      email.setAttribute("aria-invalid", "true");
+      document.querySelector("#account-email-error").hidden = false;
+      email.focus();
+      return;
+    }
+    state.account = email.value.trim();
     goTo("welcome");
   }
 });
 
-if (state.account) state.screen = state.characterReady ? "dashboard" : "welcome";
+if (state.account) state.screen = state.characterReady ? "town" : "welcome";
 persist();
 render();
