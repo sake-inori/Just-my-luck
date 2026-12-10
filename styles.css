@@ -641,3 +641,27 @@ dialog.account-drawer {
 @media (prefers-reduced-motion: reduce) {
   .account-drawer[open], .badge-toast:not([hidden]) { animation: none; }
 }
+
+/* Title screen lettering */
+.opening h1 {
+  color: #fff0cc;
+  font-family: "Rockwell Extra Bold", Rockwell, Georgia, serif;
+  font-weight: 900;
+  letter-spacing: -.025em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: clamp(2px, .7vw, 9px) #49203c;
+  text-shadow: 0 .06em 0 #49203c, 0 .12em 0 #2d162a, 0 .17em .16em #21163470;
+}
+.opening h1 .ink-accent { color: #ff685e; }
+.opening-begin p { text-align: center; }
+.opening-begin .primary {
+  border-radius: 999px;
+  border: 1px solid #d193c4;
+  background: linear-gradient(#82487e, #4d2348);
+  box-shadow: 0 4px 0 #30192f, inset 0 1px 0 #ffffff4f;
+  color: #fff0cc;
+  font-family: "Rockwell Extra Bold", Rockwell, Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+.opening-begin .primary:hover { background: linear-gradient(#945690, #5a2b54); }

@@ -150,7 +150,7 @@ function openingView() {
       <h1>JUST MY LUCK<span class="ink-accent">!</span></h1>
       <section class="welcome-form opening-panel" aria-label="${registered ? "Welcome" : "Create your account"}">
         ${registered ? `<div class="opening-begin">
-          <p>It's Spirit Week at Morningside High. What could possibly go wrong?</p>
+          <p>Morningside is a quiet, peaceful town. But even here, a scraped knee or a spill can turn an ordinary day into a moment that calls for quick thinking. See how you’d respond when someone needs help.</p>
           <button type="button" class="primary full" data-action="edit-avatar">Begin</button>
         </div>` : `<form id="account-form" novalidate>
           <label for="account-email">Email address</label>
