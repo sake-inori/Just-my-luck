@@ -449,7 +449,7 @@ dialog::backdrop { background: #221a3c8a; }
 
 
 /* Game entry and main menu */
-.character-setup { display: grid; justify-items: center; gap: 1.25rem; padding-block: 1.5rem 3rem; }
+.character-setup { display: grid; justify-items: center; gap: 1.25rem; padding-block: clamp(2.5rem, 7svh, 5rem) 3rem; }
 .character-setup .section-title { text-align: center; }
 .character-options {
   display: grid;
@@ -670,7 +670,16 @@ dialog.account-drawer {
   text-align: center;
   text-shadow: 0 1px 3px #211634, 0 0 12px #211634;
 }
+.opening-begin {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
 .opening-begin .primary {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1;
   min-width: min(100%, 14rem);
   min-height: 4rem;
   padding: .65rem 2.4rem;
@@ -702,8 +711,11 @@ dialog.account-drawer {
   text-shadow: 0 2px 5px #211634, 0 0 16px #211634;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .opening h1, .opening-subheading, .opening-begin {
+    animation: begin-fade-in 1.4s ease-out both;
+  }
   .opening-begin {
-    animation: begin-fade-in .6s ease-out both, begin-float 3s ease-in-out .6s infinite;
+    animation: begin-fade-in 1.4s ease-out both, begin-float 3s ease-in-out 1.4s infinite;
   }
   .opening-actions .opening-panel { animation: begin-fade-in .25s ease-out both; }
   .opening-begin:focus-within, .opening-begin:hover { animation-play-state: running, paused; }

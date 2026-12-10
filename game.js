@@ -188,7 +188,7 @@ function avatarView() {
         </button>`).join("")}
       </section>
       <form id="character-form" class="character-form" ${pendingAvatar === null ? "hidden" : ""}>
-        <label for="character-name">Character name</label>
+        <label for="character-name">Enter Character Name</label>
         <input id="character-name" name="characterName" maxlength="40" autocomplete="off"
           value="${escapeHtml(state.characterReady ? state.names[state.avatar] || "" : "")}" required>
         <button type="submit" class="primary">Enter Town <span aria-hidden="true">→</span></button>
