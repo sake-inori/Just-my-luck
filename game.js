@@ -40,7 +40,7 @@ const badges = [
 ];
 const asset = (name) => "assets/" + name;
 const freshProfile = () => ({
-  screen: "account",
+  screen: "title",
   account: "",
   characterReady: false,
   earnedBadges: [],
@@ -100,7 +100,7 @@ function announce(message) {
 }
 
 function goTo(screen) {
-  const pageTransition = ["account", "welcome", "avatar", "town"].includes(screen);
+  const pageTransition = ["title", "account", "avatar", "town", "campus"].includes(screen);
   state.screen = screen;
   persist();
   if (pageTransition && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -129,7 +129,7 @@ function accountButton() {
 function header(current, showAccount = true) {
   const hasCharacter = state.account && state.characterReady;
   return `<header class="app-header">
-    <button class="wordmark" data-action="${hasCharacter ? "town" : state.account ? "welcome" : "account"}"
+    <button class="wordmark" data-action="${hasCharacter ? "town" : "title"}"
       aria-label="Just My Luck home">
       <span class="wordmark-icon" aria-hidden="true">ϟ</span>
       <span>JUST MY<br>LUCK<span class="ink-accent">!</span></span>
@@ -141,18 +141,16 @@ function header(current, showAccount = true) {
 }
 
 function openingView() {
-  const registered = state.screen === "welcome";
+  const creatingAccount = state.screen === "account";
   return `<main id="main" tabindex="-1" class="opening">
     <div class="opening-cast" aria-hidden="true">
       ${characterOptions.map(({ image }) => `<img src="${asset(image)}" alt="" decoding="async">`).join("")}
     </div>
     <div class="opening-content">
       <h1>JUST MY LUCK<span class="ink-accent">!</span></h1>
-      <section class="welcome-form opening-panel" aria-label="${registered ? "Welcome" : "Create your account"}">
-        ${registered ? `<div class="opening-begin">
-          <p>Morningside is a quiet, peaceful town. But even here, a scraped knee or a spill can turn an ordinary day into a moment that calls for quick thinking. See how you’d respond when someone needs help.</p>
-          <button type="button" class="primary full" data-action="edit-avatar">Begin</button>
-        </div>` : `<form id="account-form" novalidate>
+      <p class="opening-subheading">A quiet town. An unexpected emergency.</p>
+      ${creatingAccount ? `<section class="welcome-form opening-panel" aria-label="Create your account">
+        <form id="account-form" novalidate>
           <label for="account-email">Email address</label>
           <div class="form-row">
             <input id="account-email" name="account" type="email" maxlength="254" autocomplete="email"
@@ -161,8 +159,10 @@ function openingView() {
           </div>
           <p id="account-email-error" class="email-error" role="alert" hidden>Enter a valid email address.</p>
           <p class="fine">Your profile and progress are saved in this browser.</p>
-        </form>`}
-      </section>
+        </form>
+      </section>` : `<div class="opening-begin">
+        <button type="button" class="primary" data-action="begin">Begin <span aria-hidden="true">→</span></button>
+      </div>`}
     </div>
   </main>`;
 }
@@ -173,14 +173,17 @@ function avatarView() {
       <section class="section-title"><h1>Choose Your Character</h1></section>
       <section class="character-options" aria-label="Character looks">
         ${characterOptions.map(({ id, image }) => `<button type="button" class="roster-card character-option"
-          data-avatar="${id}" aria-pressed="${id === pendingAvatar}">
+          data-avatar="${id}" aria-label="Character ${characterOptions.findIndex((option) => option.id === id) + 1}" aria-pressed="${id === pendingAvatar}">
           <span class="character-art"><img src="${asset(image)}" alt=""></span>
-          <span class="roster-caption">${avatars[id].title}
-            ${id === pendingAvatar ? '<span class="pick-mark" aria-hidden="true">✓</span>' : ""}
-          </span>
+          <span class="pick-mark" aria-hidden="true">✓</span>
         </button>`).join("")}
       </section>
-      <button type="button" class="primary" data-action="save-avatar" ${pendingAvatar === null ? "disabled" : ""}>Continue</button>
+      <form id="character-form" class="character-form" ${pendingAvatar === null ? "hidden" : ""}>
+        <label for="character-name">Character name</label>
+        <input id="character-name" name="characterName" maxlength="40" autocomplete="off"
+          value="${escapeHtml(state.characterReady ? state.names[state.avatar] || "" : "")}" required>
+        <button type="submit" class="primary">Enter Campus <span aria-hidden="true">→</span></button>
+      </form>
     </main>`;
 }
 
@@ -802,7 +805,7 @@ function render(focusMain = false) {
   else if (state.screen === "avatar") app.innerHTML = avatarView();
   else app.innerHTML = openingView();
   if (focusMain) {
-    document.querySelector("#main").focus({ preventScroll: true });
+    document.querySelector(state.screen === "account" ? "#account-email" : "#main").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
 }
@@ -980,22 +983,14 @@ function showProfile(trigger) {
 }
 
 const actions = {
-  account: () => goTo("account"),
-  welcome: () => goTo("welcome"),
+  title: () => goTo("title"),
+  begin: () => state.account ? actions["edit-avatar"]() : goTo("account"),
   town: () => goTo("town"),
   campus: () => goTo("campus"),
   "edit-avatar": () => {
     document.querySelector("#game-dialog")?.close();
     pendingAvatar = state.characterReady && characterImage(state.avatar) ? state.avatar : null;
     goTo("avatar");
-  },
-  "save-avatar": () => {
-    if (pendingAvatar === null) return;
-    const previousName = state.names[state.avatar];
-    state.avatar = pendingAvatar;
-    if (previousName && !state.names[state.avatar]) state.names[state.avatar] = previousName;
-    state.characterReady = true;
-    goTo("town");
   },
   profile: showProfile,
   notebook: () => { document.querySelector("#game-dialog")?.close(); showNotebook(); },
@@ -1035,7 +1030,7 @@ const actions = {
     goTo("town");
   },
   "sign-out-ask": () => askConfirm("Start as a new player?",
-    "This signs out and clears this device's profile, character and notebook, then goes back to Create your account.", "Sign out", "sign-out"),
+    "This signs out and clears this device's profile, character and notebook, then returns to the title screen.", "Sign out", "sign-out"),
   "sign-out": () => {
     document.querySelector("#game-dialog")?.close();
     state = freshProfile();
@@ -1043,8 +1038,8 @@ const actions = {
     clearTimeout(badgeTimer);
     badgeToast.hidden = true;
     persist();
-    goTo("account");
-    announce("Signed out. Create a new account to play.");
+    goTo("title");
+    announce("Signed out.");
   }
 };
 
@@ -1072,8 +1067,11 @@ app.addEventListener("click", (event) => {
     if (d.place) visitPlace(d.place);
     if (d.avatar !== undefined) {
       pendingAvatar = Number(d.avatar);
-      render();
-      document.querySelector(`[data-avatar="${pendingAvatar}"]`)?.focus({ preventScroll: true });
+      app.querySelectorAll("[data-avatar]").forEach((option) => {
+        option.setAttribute("aria-pressed", String(option === button));
+      });
+      app.querySelector("#character-form").hidden = false;
+      announce(button.getAttribute("aria-label") + " selected. Enter your character name.");
     }
     if (d.choice !== undefined) choose(Number(d.choice));
     if (d.verb) {
@@ -1128,6 +1126,7 @@ app.addEventListener("input", (event) => {
     event.target.removeAttribute("aria-invalid");
     document.querySelector("#account-email-error").hidden = true;
   }
+  if (event.target.id === "character-name") event.target.setCustomValidity("");
   if (event.target.id === "explain-text") {
     state.story.explain.text = event.target.value;
     persist();
@@ -1150,10 +1149,24 @@ app.addEventListener("submit", (event) => {
       return;
     }
     state.account = email.value.trim();
-    goTo("welcome");
+    actions["edit-avatar"]();
+  } else if (form.id === "character-form") {
+    event.preventDefault();
+    if (pendingAvatar === null) return;
+    const name = form.elements.characterName;
+    if (!name.value.trim()) {
+      name.setCustomValidity("Enter a character name.");
+      name.reportValidity();
+      return;
+    }
+    state.avatar = pendingAvatar;
+    state.names[state.avatar] = name.value.trim();
+    state.characterReady = true;
+    goTo("campus");
   }
 });
 
-if (state.account) state.screen = state.characterReady ? "town" : "welcome";
+if (state.account) state.screen = state.characterReady ? (state.screen === "campus" ? "campus" : "town") : "avatar";
+else state.screen = "title";
 persist();
 render();
