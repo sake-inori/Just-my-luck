@@ -382,6 +382,34 @@ dialog::backdrop { background: #221a3c8a; }
   .key-help { display: none; }
   .choice-list { grid-template-columns: 1fr; }
 }
+@media (min-width: 756px), (hover: hover) and (pointer: fine) {
+  #app:has(> .map-screen) {
+    display: flex; flex-direction: column; height: 100dvh;
+  }
+  #app:has(> .map-screen) > .app-header { flex: none; }
+  #app:has(> .map-screen) + #announcement { inset-block-start: 0; }
+  .map-screen {
+    --map-aspect: 1.5;
+    display: flex; flex-direction: column; flex: 1; min-height: 0;
+    padding-block: clamp(8px, 1.8dvh, 16px);
+  }
+  .map-screen.campus { --map-aspect: 2; }
+  .map-heading { flex: none; margin-bottom: clamp(6px, 1.6dvh, 12px); }
+  .map-heading .section-title h1 { font-size: clamp(1.65rem, 4.8dvh, 3rem); }
+  .map-main {
+    display: grid; grid-template-rows: minmax(0, 1fr) auto;
+    flex: 1; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  }
+  .map-viewport {
+    display: grid; place-items: center; min-height: 0;
+    container-type: size; overflow: hidden; border-radius: 0;
+  }
+  .map-screen .map-stage {
+    width: min(100cqw, calc(100cqh * var(--map-aspect)));
+    min-width: 0; border-radius: 17px;
+  }
+  .map-screen .map-stage:focus-visible { outline-offset: -3px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
