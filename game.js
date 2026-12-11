@@ -260,6 +260,7 @@ function miniAvatar() {
   return `<div class="mini" aria-hidden="true" style="--skin:${skin};--hair:${hair};--jacket:${color}">
     <div class="mini-shadow"></div>
     <div class="mini-body ${shape}">
+      ${shape === "tuft" ? '<div class="mini-backpack"></div>' : ""}
       <div class="mini-leg left"></div><div class="mini-leg right"></div>
       <div class="mini-coat"><i></i></div>
       <div class="mini-face"><i></i><i></i></div><div class="mini-hair"><b></b><b></b></div>
@@ -282,49 +283,30 @@ function mapView(kind) {
         </section>
         ${inTown ? accountButton() : '<button class="secondary" data-action="town">Back to town</button>'}
       </div>
-      <div class="map-layout">
-        <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
-          <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
-            <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
-              <img class="map-art" src="${asset(`${kind}.jpg`)}" alt="" draggable="false">
-              <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
-              ${places.map((place) => {
-                const visit = !inTown && state.visited.includes(place.id);
-                const caseId = inTown ? null : segmentForPlace(place.id);
-                const done = caseId && caseComplete(caseId);
-                const current = inTown ? place.id === "school" : caseId && (caseUnlocked(caseId) || done);
-                const marker = done ? "✓" : visit || current ? "✦" : "·";
-                return `<button class="map-pin${inTown ? "" : " campus-pin"}${current ? " lit" : ""}"
-                   style="--x:${place.x}%;--y:${place.y}%"
-                  type="button" data-place="${place.id}" aria-label="${place.label}${inTown && !current ? ", coming soon" : caseId ? ", " + caseStatus(caseId) : visit ? ", explored" : ""}">
-                  ${inTown || marker !== "·" ? `<span class="pin-dot" aria-hidden="true">${marker}</span>` : ""}
-                  ${inTown ? `<span class="pin-label">${place.label}</span>` : ""}
-                </button>`;
-              }).join("")}
-              <div class="mini-anchor" style="left:${x}%;top:${y}%">${miniAvatar()}</div>
-            </div>
-          </div>
-          <div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> Click anywhere to walk</span>
-            <span class="key-help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span></div>
-        </section>
-        <aside class="map-guide">
-          ${inTown ? `<div class="guide-top"><p class="eyebrow">SCHOOL</p><h2>A Day at School</h2>
-            <p>Spirit Week is underway. See what happens when Monday goes off script.</p>
-            <button type="button" class="primary full" data-place="school">Enter school</button></div>`
-          : upNextCard()}
-          <ul class="place-list" aria-label="${inTown ? "Town locations" : "Campus locations"}">
-            ${(inTown ? places.filter((place) => place.id !== "school") : places).map((place) => {
-              const lit = !inTown && state.visited.includes(place.id);
+      <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
+        <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
+          <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
+            <img class="map-art" src="${asset(`${kind}.jpg`)}" alt="" draggable="false">
+            <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
+            ${places.map((place) => {
+              const visit = !inTown && state.visited.includes(place.id);
               const caseId = inTown ? null : segmentForPlace(place.id);
-              const complete = caseId && caseComplete(caseId);
-              return `<li><button type="button" data-place="${place.id}" class="place-row" aria-label="${place.label}${inTown ? ", coming soon" : caseId ? ", " + caseStatus(caseId) : lit ? ", explored" : ""}">
-                <span class="place-dot${lit ? " lit" : ""}" aria-hidden="true">${complete ? "✓" : lit ? "✦" : "·"}</span>
-                <span>${place.label}</span>${caseId ? `<span class="row-status">${caseStatus(caseId)}</span>` : '<span class="row-status">Soon</span>'}
-              </button></li>`;
+              const done = caseId && caseComplete(caseId);
+              const current = inTown ? place.id === "school" : caseId && (caseUnlocked(caseId) || done);
+              const marker = done ? "✓" : visit || current ? "✦" : "·";
+              return `<button class="map-pin${inTown ? "" : " campus-pin"}${current ? " lit" : ""}"
+                 style="--x:${place.x}%;--y:${place.y}%"
+                type="button" data-place="${place.id}" aria-label="${place.label}${inTown && !current ? ", coming soon" : caseId ? ", " + caseStatus(caseId) : visit ? ", explored" : ""}">
+                ${inTown || marker !== "·" ? `<span class="pin-dot" aria-hidden="true">${marker}</span>` : ""}
+                ${inTown ? `<span class="pin-label">${place.label}</span>` : ""}
+              </button>`;
             }).join("")}
-          </ul>
-        </aside>
-      </div>
+            <div class="mini-anchor" style="left:${x}%;top:${y}%">${miniAvatar()}</div>
+          </div>
+        </div>
+        <div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> Click anywhere to walk</span>
+          <span class="key-help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span></div>
+      </section>
     </main>`;
 }
 
@@ -1008,9 +990,7 @@ function visitPlace(id) {
   walkTo(place.x, place.y, () => {
     if (kind === "town") {
       if (id !== "school") return showPreview(place);
-      if (state.story) goTo("story");
-      else if (state.day === 0) startSegment(GAME.schedule[0]);
-      else goTo("campus");
+      goTo("campus");
       return;
     }
     const segId = segmentForPlace(id);
@@ -1023,17 +1003,6 @@ function rememberLocation(id, moveAvatar) {
   if (!state.visited.includes(id)) state.visited.push(id);
   const place = findPlace(id);
   if (place && moveAvatar) state.positions.campus = { x: place.x, y: place.y };
-}
-
-/* The next thing on the schedule, as shown on the campus map. */
-function upNextCard() {
-  const id = currentObjective();
-  const seg = id && segmentOf(id);
-  return `<div class="guide-top"><p class="eyebrow">SCHOOL</p>
-    <h2>${seg ? escapeHtml(seg.title) : "All available cases completed"}</h2>
-    ${seg ? `<p>${escapeHtml(seg.label)}</p>` : ""}
-    ${objectiveButton()}
-  </div>`;
 }
 
 function openDialog(content, label, { drawer = false, trigger = document.activeElement } = {}) {
