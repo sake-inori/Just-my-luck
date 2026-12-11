@@ -309,7 +309,7 @@ function wireScenarioControls() {
     }
     const moving = document.querySelector(".burn-moving-arm");
     if (moving) {
-      const distance = Math.min(moving.clientWidth * .145, Math.max(0, event.clientX - scenarioPointer.x));
+      const distance = Math.min(moving.clientWidth * .11, Math.max(0, event.clientX - scenarioPointer.x));
       moving.style.setProperty("--arm-shift", distance + "px");
     }
     if (scenarioPointer.ghost) {
@@ -372,8 +372,7 @@ function burnScene(step, opened = false) {
   };
   const sprite = (name, position) => `<img class="burn-sprite burn-${position}" src="${asset(name)}" alt="" draggable="false">`;
   return `<div class="burn-playfield${atSink ? " burn-at-sink" : ""}">
-    <span class="burn-foot-shadow" aria-hidden="true"></span>
-    ${sprite("burn-maya-full.png", "maya")}
+    ${sprite("burn-maya-sprite.png", "maya")}
     ${sprite("burn-sink-sprite.png", "sink-unit")}
     ${running ? '<span class="burn-flow" aria-hidden="true"></span>' : ""}
     ${step === 0 ? object("pick", "Loose wristband", "worn", "burn-wristband.png") + object("drop", "Set on counter", "tray") : sprite("burn-wristband.png", "tray")}
