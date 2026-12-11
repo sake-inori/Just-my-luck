@@ -248,21 +248,3 @@
   box-shadow: 0 0 0 2px #fffbebe0;
 }
 .burn-object.burn-tray:hover, .burn-object.burn-tray:focus-visible { background: #ffe8a87a; }
-
-.burn-vanity {
-  z-index: 3;
-  inset: 89% auto auto 2%;
-  width: 99%;
-  height: 36%;
-  object-fit: fill;
-  clip-path: inset(10% 0 0);
-}
-.burn-playfield::after {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 119% 0 auto 2%;
-  height: 8%;
-  background: radial-gradient(ellipse, #42322650, transparent 71%);
-  pointer-events: none;
-}
