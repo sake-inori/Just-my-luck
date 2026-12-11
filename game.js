@@ -78,8 +78,8 @@ try {
     state.earnedBadges = badges.filter((badge) =>
       badge.requires.every((id) => state.completed.includes(id))).map(({ id }) => id);
     const savedBurn = state.story?.seg === "cafeteria" && state.story.scenario;
-    if (savedBurn?.phase === "practice" && !savedBurn.burnVersion) {
-      Object.assign(savedBurn, { step: 0, elapsed: 0, burnVersion: 1 });
+    if (savedBurn?.phase === "practice" && savedBurn.burnVersion !== 2) {
+      Object.assign(savedBurn, { step: 0, elapsed: 0, cooled: 0, faucetOpen: false, temperature: 4, burnVersion: 2 });
     }
     if (state.story?.seg === "classroom" || (schoolScenario[state.story?.seg] && !state.story.scenario)) {
       state.story = null;
