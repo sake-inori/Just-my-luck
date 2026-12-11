@@ -119,7 +119,7 @@ function scenarioView() {
     }
     case "done":
       content = `<h2>Case complete</h2><p>${scene.takeaway}</p>
-        ${seg === "cafeteria" ? `<figure class="burn-result"><div class="burn-art burn-art-finished" role="img" aria-label="Maya at the sink with a dressing over her forearm and the wristband on the counter."></div></figure>` : ""}
+        ${seg === "cafeteria" ? `${burnScene(6, button)}` : ""}
         ${state.story.ended.newBadges.length ? `<div class="scenario-badges">${state.story.ended.newBadges.map((badge) => badgeCard(badge)).join("")}</div>` : ""}
         <div class="scenario-actions">${button("exit", "Return to campus map")}${button("replay", "Replay case", "secondary")}</div>
         <p class="scenario-hint"><a href="${scene.source}" target="_blank" rel="noopener">American Red Cross first-aid guidance</a></p>`;
@@ -206,6 +206,7 @@ function scenarioAction(action) {
         return;
       }
       return scenarioNextStep();
+    case "inspect-band": return;
     case "step": return scenarioNextStep();
     case "pick":
       scenarioPicked = !scenarioPicked;
@@ -276,6 +277,40 @@ async function submitScenarioReply(form) {
 }
 
 function wireScenarioControls() {
+  let inspectFrame;
+  function cancelInspection() {
+    cancelAnimationFrame(inspectFrame);
+    inspectFrame = null;
+    const gauge = document.querySelector("#burn-inspect");
+    if (gauge) gauge.value = 0;
+  }
+  function startInspection(event) {
+    if (!event.target.closest('[data-scenario="inspect-band"]') || inspectFrame != null) return;
+    event.preventDefault();
+    const run = state.story.scenario;
+    const started = performance.now();
+    const tick = now => {
+      if (state.screen !== "story" || state.story?.scenario !== run || run.step !== 2) return cancelInspection();
+      const fraction = (now - started) / 1000;
+      document.querySelector("#burn-inspect").value = fraction;
+      if (fraction >= 1) {
+        cancelInspection();
+        scenarioNextStep();
+      } else inspectFrame = requestAnimationFrame(tick);
+    };
+    inspectFrame = requestAnimationFrame(tick);
+  }
+  app.addEventListener("pointerdown", event => {
+    if (event.isPrimary && event.button === 0) startInspection(event);
+  });
+  app.addEventListener("keydown", event => {
+    if (!event.repeat && (event.key === " " || event.key === "Enter")) startInspection(event);
+  });
+  window.addEventListener("keyup", cancelInspection);
+  window.addEventListener("pointerup", cancelInspection);
+  window.addEventListener("pointercancel", cancelInspection);
+  window.addEventListener("blur", cancelInspection);
+
   app.addEventListener("pointerdown", (event) => {
     const action = event.target.closest("[data-scenario]")?.dataset.scenario;
     if (!event.isPrimary || event.button !== 0 || !["pick", "hold"].includes(action)) return;
@@ -291,7 +326,9 @@ function wireScenarioControls() {
       const ghost = document.createElement("div");
       ghost.className = "scenario-drag-ghost";
       const item = document.querySelector('[data-scenario="pick"]');
+      item.classList.add("scenario-item-in-flight");
       const prop = item.querySelector("img");
+      if (item.classList.contains("burn-arm")) item.closest(".burn-playfield").classList.add("burn-moving-arm");
       if (prop) {
         const image = prop.cloneNode();
         image.style.width = "7rem";
@@ -301,6 +338,11 @@ function wireScenarioControls() {
       document.body.append(ghost);
       scenarioPointer.ghost = ghost;
     }
+    const moving = document.querySelector(".burn-moving-arm");
+    if (moving) {
+      const distance = Math.min(moving.clientWidth * .11, Math.max(0, event.clientX - scenarioPointer.x));
+      moving.style.setProperty("--arm-shift", distance + "px");
+    }
     if (scenarioPointer.ghost) {
       scenarioPointer.ghost.style.left = event.clientX + "px";
       scenarioPointer.ghost.style.top = event.clientY + "px";
@@ -309,6 +351,8 @@ function wireScenarioControls() {
   window.addEventListener("pointerup", (event) => {
     if (scenarioPointer?.id !== event.pointerId) return;
     const { action, ghost } = scenarioPointer;
+    document.querySelector(".burn-moving-arm")?.classList.remove("burn-moving-arm");
+    document.querySelector(".scenario-item-in-flight")?.classList.remove("scenario-item-in-flight");
     ghost?.remove();
     scenarioPointer = null;
     if (action === "hold") {
@@ -330,6 +374,8 @@ function wireScenarioControls() {
       document.querySelector("#scenario-meter").value = 0;
     }
     scenarioPointer?.ghost?.remove();
+    document.querySelector(".burn-moving-arm")?.classList.remove("burn-moving-arm");
+    document.querySelector(".scenario-item-in-flight")?.classList.remove("scenario-item-in-flight");
     scenarioPointer = null;
   };
   window.addEventListener("pointercancel", cancelGesture);
@@ -347,58 +393,51 @@ const burnCoolingDuration = 12;
 const burnTemperatureLabels = ["Very cold", "Cold", "Cool", "Cool", "Lukewarm", "Warm", "Hot"];
 const isCoolSetting = value => value >= 2 && value <= 3;
 
+function burnScene(step, button, opened = false) {
+  const finished = step === 6;
+  const atSink = step >= 2;
+  const running = opened && step < 5;
+  const label = (action, text, position, image = "") => {
+    const art = image ? `<img src="${asset(image)}" alt="" draggable="false">` : "";
+    return button(action, `${art}<span>${text}</span>`, `burn-object burn-${position}${action === "pick" ? " scenario-tool" : ""}`);
+  };
+  const sprite = (name, position) => `<img class="burn-sprite burn-${position}" src="${asset(name)}" alt="" draggable="false">`;
+  return `<div class="burn-playfield${atSink ? " burn-at-sink" : ""}">
+    ${sprite("burn-maya-sprite.png", "maya")}
+    ${sprite("burn-sink-sprite.png", "sink-unit")}
+    ${running ? '<span class="burn-flow" aria-hidden="true"></span>' : ""}
+    ${step === 0 ? label("faucet", "Faucet handle", "tap") : ""}
+    ${step === 1 ? label("pick", "Maya’s forearm", "arm") + label("drop", "Water stream", "water") : ""}
+    ${step < 2 ? sprite("burn-wristband.png", "worn") : ""}
+    ${step === 2 ? label("inspect-band", "Hold to inspect", "worn", "burn-wristband.png") : ""}
+    ${step === 3 ? label("pick", "Wristband", "worn", "burn-wristband.png") + label("drop", "Set on counter", "tray") : ""}
+    ${step >= 4 ? sprite("burn-wristband.png", "tray") : ""}
+    ${step === 5 ? label("pick", "Nonstick dressing", "supply", "burn-dressing.png") + label("drop", "Cooled burn", "patch") : ""}
+    ${finished ? sprite("burn-dressing.png", "patch") : ""}
+  </div>`;
+}
+
 function burnWorkbench(run, task, button) {
   const temperature = run.temperature ?? 4;
-  const artwork = ["ready", "flow", "inspect", "inspect", "cooling", "cover"][run.step];
-  const alt = [
-    "Maya stands beside the classroom sink with the faucet off.",
-    "Water runs into the sink beside Maya’s forearm.",
-    "Maya’s forearm is under the stream with the teal wristband still on.",
-    "Maya’s forearm is under the stream and the wristband clasp is visible.",
-    "Maya’s wristband is on the counter while water runs over her forearm.",
-    "The faucet is off. Maya’s forearm is ready to be covered."
-  ][run.step];
-  const hotspot = (action, label, position) => button(
-    action, label, `burn-hotspot burn-hotspot-${position}${action === "pick" ? " scenario-tool" : ""}`
-  );
-  let hotspots = "";
-  let controls = "";
-  switch (run.step) {
-    case 0:
-      hotspots = hotspot("faucet", "Faucet handle", "faucet");
-      controls = run.faucetOpen ? `<label for="burn-temperature">Water temperature <output id="burn-temperature-label">${burnTemperatureLabels[temperature]}</output></label>
-        <input id="burn-temperature" type="range" min="0" max="6" step="1" value="${temperature}" aria-valuetext="${burnTemperatureLabels[temperature]}" aria-describedby="burn-cool-hint">
-        <div class="burn-scale" aria-hidden="true"><span>Cold</span><strong>Cool</strong><span>Hot</span></div>
-        <p id="burn-cool-hint">Aim for the marked cool range. Use clean running water.</p>${button("confirm-temperature", "Use this setting")}`
-        : "<p>Select the faucet handle to adjust the water temperature.</p>";
-      break;
-    case 1:
-      hotspots = hotspot("pick", "Maya’s forearm", "arm") + hotspot("drop", "Water stream", "stream");
-      controls = "<p>Drag Maya’s forearm to the water stream, or select the forearm and then the stream.</p>";
-      break;
-    case 2:
-      hotspots = hotspot("step", "Inspect wristband", "band");
-      break;
-    case 3:
-      hotspots = hotspot("step", "Unfasten clasp", "band");
-      controls = "<p>The wristband moves freely. Open its clasp while the arm stays under water.</p>";
-      break;
-    case 4:
-      controls = "<p>Real first aid: cool for 5–20 minutes. This timer is shortened for practice.</p>";
-      break;
-    case 5:
-      hotspots = hotspot("drop", "Cooled burn", "burn");
-      controls = button("pick", `<img src="${asset("burn-dressing.png")}" alt="" draggable="false"><span>Nonstick dressing</span>`, "secondary scenario-tool burn-dressing-tool") +
-        "<p>Drag the dressing onto the cooled burn, or select the dressing and then the burn.</p>";
-      break;
-  }
+  const instructions = [
+    "Click the faucet handle to choose a water temperature.",
+    "Drag Maya’s forearm toward the stream, or select the forearm and then the stream.",
+    "Press and hold the wristband to check whether it moves freely.",
+    "The wristband moves freely. Drag it to the counter while the arm stays under water.",
+    "Real first aid: cool for 5–20 minutes. This timer is shortened for practice.",
+    "Drag the dressing onto the cooled burn, or select the dressing and then the burn."
+  ];
+  const controls = run.step === 0 && run.faucetOpen ? `
+    <label for="burn-temperature">Water temperature <output id="burn-temperature-label">${burnTemperatureLabels[temperature]}</output></label>
+    <input id="burn-temperature" type="range" min="0" max="6" step="1" value="${temperature}" aria-valuetext="${burnTemperatureLabels[temperature]}">
+    <div class="burn-scale" aria-hidden="true"><span>Cold</span><strong>Cool</strong><span>Hot</span></div>
+    ${button("confirm-temperature", "Use this setting")}` : "";
   return `<p class="scenario-step">Hot Water Burn · Hands-on practice</p><h2>${task}</h2>
-    <div class="burn-station">
-      <div class="burn-picture"><div class="burn-art burn-art-${artwork}" role="img" aria-label="${alt}"></div>${hotspots}</div>
-      <div class="burn-controls">${controls}
-        ${run.step >= 2 && run.step <= 4 ? `<label for="burn-progress">Simulated cooling</label><progress id="burn-progress" max="${burnCoolingDuration}" value="${run.cooled || 0}"></progress>` : ""}
-        <p id="scenario-status" role="status"></p>
-      </div>
+    ${burnScene(run.step, button, run.faucetOpen || run.step > 0)}
+    <div class="burn-controls"><p>${instructions[run.step]}</p>${controls}
+      ${run.step === 2 ? '<label for="burn-inspect">Wristband check</label><progress id="burn-inspect" max="1" value="0"></progress>' : ""}
+      ${run.step >= 2 && run.step <= 4 ? `<label for="burn-progress">Simulated cooling</label><progress id="burn-progress" max="${burnCoolingDuration}" value="${run.cooled || 0}"></progress>` : ""}
+      <p id="scenario-status" role="status"></p>
     </div>`;
 }
 

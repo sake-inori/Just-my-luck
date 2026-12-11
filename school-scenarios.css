@@ -138,42 +138,6 @@
 
 .burn-practice { padding-top: clamp(7.5rem, 18vh, 12rem); }
 .burn-practice .scenario-dialogue { width: min(100%, 66rem); margin-inline: auto; }
-.burn-station { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; align-items: stretch; }
-.burn-picture, .burn-result { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: .9rem; background: #e7d9c7; }
-.burn-art { position: absolute; inset: 0; background-image: url("assets/burn-classroom-scenes.jpg"); background-size: 200% 200%; background-repeat: no-repeat; }
-.burn-art-flow { background-position: right top; }
-.burn-art-inspect { background-position: left bottom; }
-.burn-art-finished { background-position: right bottom; }
-.burn-art-cooling, .burn-art-cover {
-  background-image: url("assets/burn-classroom-followthrough.jpg");
-  background-size: auto 200%;
-}
-.burn-art-cooling { background-position: center top; }
-.burn-art-cover { background-position: center bottom; }
-.burn-hotspot {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  translate: -50% -50%;
-  min-height: 44px;
-  max-width: 48%;
-  padding: .35rem .65rem;
-  background: #fffbf0f5;
-  border: 2px solid #635078;
-  border-radius: .65rem;
-  color: #30233a;
-  line-height: 1.1;
-  font-weight: 700;
-  box-shadow: 0 2px 7px #271b3860;
-}
-.burn-hotspot:hover, .burn-hotspot:focus-visible, .burn-hotspot[aria-pressed="true"] { background: #fff0bf; }
-.burn-hotspot-faucet { --x: 86%; --y: 61%; }
-.burn-hotspot-arm { --x: 44%; --y: 68%; }
-.burn-hotspot-stream { --x: 73%; --y: 81%; }
-.burn-hotspot-band { --x: 68%; --y: 75%; }
-.burn-hotspot-burn { --x: 39%; --y: 66%; }
-.burn-dressing-tool { display: inline-flex; align-items: center; gap: .55rem; justify-self: start; }
-.burn-dressing-tool img { width: 3.25rem; pointer-events: none; }
 .burn-controls { min-width: 0; display: grid; align-content: center; gap: .35rem; }
 .burn-controls p { margin: .25rem 0; }
 #scenario-status:empty { display: none; }
@@ -198,6 +162,32 @@
   .scenario-portrait { inset: 4.5rem auto auto 1%; width: 58%; height: 16rem; }
   .scenario-stage { padding-top: 18rem; }
   .burn-practice { padding-top: 7.6rem; }
-  .burn-station { grid-template-columns: 1fr; }
-}
-.burn-result { width: min(30rem, 100%); margin: .5rem 0; }
+  }
+
+.burn-playfield { height: auto; aspect-ratio: 1.95; min-height: 230px; position: relative; isolation: isolate; border-radius: .9rem; overflow: hidden; background: #f4dfc1 url("assets/scene-classroom.jpg") center 44% / cover; }
+.burn-playfield::before { content: ""; position: absolute; inset: 0; background: #fff2dc77; }
+.burn-sprite { display: block; pointer-events: none; position: absolute; object-fit: contain; }
+.burn-maya { width: 86%; height: 100%; left: -11%; bottom: -2%; z-index: 2; transition: translate .3s ease; }
+.burn-at-sink .burn-maya { translate: 12% 0; }
+.burn-moving-arm .burn-maya { translate: var(--arm-shift, 0px) 0; transition: none; }
+.burn-sink-unit { width: 56%; height: 89%; right: -1%; bottom: -7%; z-index: 1; }
+.burn-flow { position: absolute; z-index: 3; left: 64.5%; top: 42%; width: 1.7%; height: 30%; border-radius: 55%; background: repeating-linear-gradient(#c6f9ffe0 0 7px,#78bfdfac 7px 13px,#fcffffd6 13px 20px); background-size: 100% 20px; animation: burn-water .4s linear infinite; pointer-events: none; }
+@keyframes burn-water { to { background-position-y: 20px; } }
+.burn-object { position: absolute; z-index: 4; display: grid; justify-items: center; gap: .2rem; min-width: 44px; min-height: 44px; padding: .25rem; transform: translate(-50%, -50%); border: 2px solid #695085; border-radius: .65rem; background: #fff8eadb; color: #342044; font-weight: 700; line-height: 1.1; touch-action: none; }
+.burn-object:hover, .burn-object:focus-visible, .burn-object[aria-pressed="true"] { background: #ffecac; }
+.burn-object img { width: clamp(34px, 7vw, 75px); pointer-events: none; }
+.burn-tap { left: 77%; top: 52%; }
+.burn-arm { left: 51%; top: 66%; }
+.burn-water { left: 69%; top: 72%; }
+.burn-worn { left: 59%; top: 64%; }
+.burn-tray { left: 87%; top: 86%; }
+.burn-supply { left: 86%; top: 85%; }
+.burn-patch { left: 53%; top: 65%; }
+.burn-sprite.burn-tray, .burn-sprite.burn-worn, .burn-sprite.burn-patch { z-index: 3; width: 8%; transform: translate(-50%,-50%); }
+.burn-sprite.burn-worn { left: 51%; rotate: 70deg; }
+.burn-controls { margin-top: .6rem; }
+#burn-inspect { width: 100%; accent-color: #725592; }
+@media (max-width: 680px) { .burn-playfield { min-height: 205px; } .burn-object { font-size: .78rem !important; } }
+@media (prefers-reduced-motion: reduce) { .burn-flow { animation: none; } .burn-maya { transition: none; } }
+
+.burn-object.scenario-item-in-flight img { visibility: hidden; }
