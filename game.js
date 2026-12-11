@@ -15,10 +15,10 @@ const town = [
 ];
 
 const campus = [
-  { id: "classroom", label: "Classroom", x: 20, y: 35, zone: [8, 10, 32, 34], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "A banner, a hot craft tool, and a change of plans." },
+  { id: "classroom", label: "Classroom", x: 20, y: 35, zone: [8, 10, 32, 34], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "Two Spirit Week cases: a hot water burn and a severe cut." },
   { id: "school-library", label: "Library", x: 50, y: 34, zone: [37, 5, 63, 34], art: "library", title: "A Very Quiet Detour", time: "9:35 AM", detail: "Jamie needs supplies from the library." },
   { id: "lab", label: "Science Lab", x: 79, y: 34, zone: [67, 11, 91, 34], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
-  { id: "cafeteria", label: "Cafeteria", x: 19, y: 59, zone: [5, 37, 31, 57], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
+  { id: "cafeteria", label: "Cafeteria", x: 19, y: 59, zone: [5, 37, 31, 57], art: "cafeteria", title: "Lunch Break", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
   { id: "stairs", label: "Stairwell", x: 56, y: 58, zone: [51, 47, 62, 58], art: "stairs", title: "Between Bells", time: "12:30 PM", detail: "A dropped box stops traffic on the stairs." },
   { id: "restroom", label: "Restrooms", x: 81, y: 59, zone: [70, 39, 91, 56], art: "restroom", title: "Down the Hall", time: "11:50 AM", detail: "A classmate asks for help after slipping." },
   { id: "gym", label: "Gym", x: 23, y: 89, zone: [7, 61, 42, 87], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
@@ -35,6 +35,12 @@ const characterOptions = [
   { id: 0, image: "varsity-jacket.png" }
 ];
 const schoolCases = GAME.schoolCases;
+for (const { id } of schoolCases) {
+  const scene = schoolScenario[id];
+  Object.assign(GAME.segments[id], { title: scene.title, label: scene.place, art: scene.art, mapPlace: scene.art });
+}
+schoolCases.find(({ id }) => id === "contact-burn").topic = "Life-threatening bleeding";
+Object.assign(schoolCases.find(({ id }) => id === "cafeteria"), { topic: "Hot water burn", requires: [] });
 const caseSegments = schoolCases.map(({ id }) => id);
 const badges = [
   ...schoolCases.map(({ id, badge }) => ({
@@ -71,7 +77,10 @@ try {
     state.completed = [...new Set(state.completed)].filter((id) => caseSegments.includes(id));
     state.earnedBadges = badges.filter((badge) =>
       badge.requires.every((id) => state.completed.includes(id))).map(({ id }) => id);
-    if (state.story?.seg === "classroom") state.story = null;
+    if (state.story?.seg === "classroom" || (schoolScenario[state.story?.seg] && !state.story.scenario)) {
+      state.story = null;
+      if (state.screen === "story") state.screen = "campus";
+    }
   }
 } catch {
   // The game remains playable when local storage is unavailable.
@@ -316,11 +325,12 @@ const segmentOf = (id) => GAME.segments[id];
 const runSeg = () => segmentOf(state.story.seg);
 const runNode = () => runSeg().nodes?.[state.story.node];
 const nextScheduled = () => GAME.schedule[state.day];
-const segmentForPlace = (placeId) => caseSegments.find((id) => segmentOf(id).mapPlace === placeId);
+const casesForPlace = (placeId) => caseSegments.filter((id) => segmentOf(id).mapPlace === placeId);
+const segmentForPlace = (placeId) => casesForPlace(placeId).find((id) => !caseComplete(id)) ?? casesForPlace(placeId)[0];
 const caseComplete = (id) => state.completed.includes(id);
 const caseUnlocked = (id) => schoolCases.find((entry) => entry.id === id)?.requires.every(caseComplete) ?? false;
 const canResume = (id) => state.story?.seg === id && !state.story.ended &&
-  Boolean(segmentOf(id)?.nodes?.[state.story.node]);
+  Boolean(state.story.scenario || segmentOf(id)?.nodes?.[state.story.node]);
 
 function caseStatus(id) {
   if (caseComplete(id)) return "Completed";
@@ -403,6 +413,7 @@ function clueImageHtml(id, extraClass = "") {
 /* ---------- starting, moving, saving a checkpoint ---------- */
 
 function startSegment(id) {
+  if (schoolScenario[id]) return beginSchoolScenario(id);
   const seg = segmentOf(id);
   state.story = {
     seg: id, node: null, beat: 0, flags: {}, clues: [], memory: [], stickers: [],
@@ -881,7 +892,15 @@ function showNotebook() {
 
 function render(focusMain = false) {
   cancelWalk();
-  if (state.screen === "story" && state.story) app.innerHTML = storyView();
+  stopScenarioTimer();
+  scenarioPicked = false;
+  scenarioPointer?.ghost?.remove();
+  scenarioPointer = null;
+  if (state.screen === "story" && state.story?.scenario) {
+    app.innerHTML = scenarioView();
+    if (runScenarioStep() === "timer") startScenarioTimer(8);
+  }
+  else if (state.screen === "story" && state.story) app.innerHTML = storyView();
   else if (state.screen === "chapter-end") app.innerHTML = chapterEndView();
   else if (state.screen === "town" || state.screen === "campus") app.innerHTML = mapView(state.screen);
   else if (state.screen === "avatar") app.innerHTML = avatarView();
@@ -956,14 +975,20 @@ function visitPlace(id) {
   walkTo(place.x, place.y, () => {
     if (kind === "town") {
       if (id !== "school") return showPreview(place);
-      if (state.story) goTo("story");
-      else if (state.day === 0) startSegment(GAME.schedule[0]);
+      if (!state.story && state.day === 0) startSegment(GAME.schedule[0]);
       else goTo("campus");
       return;
     }
-    const segId = segmentForPlace(id);
-    if (!segId) return showPreview(place);
-    openCase(segId);
+    const ids = casesForPlace(id).sort((a, b) => Number(b === "cafeteria") - Number(a === "cafeteria"));
+    if (!ids.length) return showPreview(place);
+    openDialog(`<div class="dialog-inner"><h2>${escapeHtml(place.label)}</h2>
+      <ul class="scenario-case-list">${ids.map((caseId) => {
+        const status = caseStatus(caseId);
+        return `<li><strong>${escapeHtml(segmentOf(caseId).title)}</strong><span>${status}</span>
+          ${status === "Locked" ? `<p>${escapeHtml(prerequisiteText(caseId))}</p>`
+            : `<button type="button" class="primary" data-case-entry="${caseId}">${canResume(caseId) ? "Resume case" : "Enter case"}</button>`}</li>`;
+      }).join("")}</ul></div>`, place.label + " cases");
+
   });
 }
 
@@ -1160,6 +1185,11 @@ app.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (button) {
     const d = button.dataset;
+    if (d.scenario) return scenarioAction(d.scenario);
+    if (d.caseEntry) {
+      document.querySelector("#game-dialog")?.close();
+      return openCase(d.caseEntry);
+    }
     if (d.action) actions[d.action]?.(button);
     if (d.place) visitPlace(d.place);
     if (d.avatar !== undefined) {
@@ -1224,6 +1254,10 @@ app.addEventListener("input", (event) => {
     document.querySelector("#account-email-error").hidden = true;
   }
   if (event.target.id === "character-name") event.target.setCustomValidity("");
+  if (event.target.id === "scenario-answer") {
+    state.story.scenario.draft = event.target.value;
+    persist();
+  }
   if (event.target.id === "explain-text") {
     state.story.explain.text = event.target.value;
     persist();
@@ -1233,7 +1267,10 @@ app.addEventListener("input", (event) => {
 
 app.addEventListener("submit", (event) => {
   const form = event.target;
-  if (form.id === "explain-form") {
+  if (form.id === "scenario-reply") {
+    event.preventDefault();
+    submitScenarioReply(form);
+  } else if (form.id === "explain-form") {
     event.preventDefault();
     if (state.story.explain.action && state.story.explain.clue) submitExplain();
   } else if (form.id === "account-form") {
@@ -1262,6 +1299,8 @@ app.addEventListener("submit", (event) => {
     goTo("town");
   }
 });
+
+wireScenarioControls();
 
 if (state.account) {
   if (!state.characterReady) state.screen = "avatar";

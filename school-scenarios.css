@@ -1,0 +1,89 @@
+.scenario-main { padding: clamp(.5rem, 2vw, 1.75rem); max-width: 96rem; margin: auto; }
+.scenario-stage {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  align-content: end;
+  min-height: min(47rem, calc(100svh - 6rem));
+  padding: clamp(.8rem, 3vw, 2.25rem);
+  padding-top: clamp(13rem, 40vh, 24rem);
+  overflow: hidden;
+  color: #fff3de;
+  background: linear-gradient(180deg, #21182ae0 0%, transparent 35%, #201425d6 100%), var(--scenario-bg) center / cover, #594653;
+  border: 1px solid #684e61;
+  border-radius: 1.4rem;
+}
+.scenario-heading { position: absolute; top: clamp(.8rem, 3vw, 2.25rem); left: clamp(.8rem, 3vw, 2.25rem); z-index: 1; text-shadow: 0 2px 8px #211825; }
+.scenario-heading p, .scenario-step { margin: 0; color: #ffe0a0; font-size: .78rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.scenario-heading h1 { margin: .12em 0 0; font-family: Georgia, serif; font-size: clamp(1.7rem, 4vw, 3.6rem); }
+.scenario-portrait {
+  position: absolute;
+  inset: auto auto 5% 2%;
+  width: min(50%, 33rem);
+  height: 77%;
+  background: var(--portrait) center bottom / contain no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 18px #20101c95);
+  animation: scenario-appear .23s ease-out both;
+}
+.portrait-jamie { --portrait: url("assets/jamie-chen.png"); }
+.portrait-maya { --portrait: url("assets/maya-rivera.png"); }
+.portrait-leo { --portrait: url("assets/leo-brooks.png"); }
+.portrait-coach { --portrait: url("assets/coach-miller.png"); }
+.scenario-dialogue {
+  z-index: 1;
+  width: min(100%, 57rem);
+  padding: clamp(.9rem, 2vw, 1.6rem);
+  margin-left: auto;
+  border: 1px solid #dbb77894;
+  border-radius: 1rem;
+  background: #261c30f5;
+  box-shadow: 0 12px 32px #2011207d;
+  animation: scenario-appear .24s ease-out both;
+}
+.scenario-dialogue p { margin: .35rem 0 .8rem; }
+.scenario-dialogue h2 { font-size: clamp(1.18rem, 3vw, 1.7rem); margin: .3rem 0 .7rem; }
+.scenario-dialogue .scenario-speaker { color: #ffe0a0; font-weight: 800; }
+.scenario-spoken { font-family: Georgia, serif; font-size: clamp(1.2rem, 3vw, 1.55rem); }
+.scenario-direction, .scenario-hint { color: #e1d4df; }
+.scenario-direction { font-style: italic; }
+.scenario-feedback { border-left: 3px solid #f1bf70; padding: .35rem .75rem; background: #ffffff0d; }
+.scenario-player { overflow-wrap: anywhere; }
+.scenario-dialogue form { display: grid; gap: .55rem; }
+.scenario-dialogue textarea { width: 100%; padding: .65rem .8rem; color: #261c30; background: #fff8eb; border: 1px solid #c4a17d; border-radius: .6rem; resize: vertical; }
+.scenario-dialogue form button { justify-self: start; }
+.scenario-actions, .scenario-workbench, .scenario-badges { display: flex; flex-wrap: wrap; gap: .6rem; }
+.scenario-workbench { margin: .75rem 0; }
+.scenario-workbench button { flex: 1 1 10rem; min-height: 4rem; }
+.scenario-tool, [data-scenario="hold"] { touch-action: none; user-select: none; }
+.scenario-tool { cursor: grab; }
+.scenario-tool[aria-pressed="true"] { outline: 3px solid #ffda91; outline-offset: 2px; }
+.scenario-workbench .scenario-target { border: 2px dashed #eac58b; background: #ffffff10; color: #fff3de; }
+.scenario-dialogue progress { display: block; width: min(26rem, 100%); margin: .65rem 0; accent-color: #f0bd70; }
+.scenario-dialogue a, .scenario-text { color: #ffe0a0; }
+.scenario-text { background: none; border: 0; padding: .2em; text-decoration: underline; }
+.scenario-badges { margin: 1rem 0; color: #26213a; }
+.scenario-case-list { list-style: none; padding: 0; display: grid; gap: .7rem; }
+.scenario-case-list li { display: grid; gap: .35rem; padding: .8rem; border: 1px solid var(--rule); border-radius: .7rem; }
+.scenario-case-list li p { margin: 0; }
+.scenario-case-list li button { justify-self: start; }
+@keyframes scenario-appear { from { opacity: 0; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
+@media (max-width: 600px) {
+  .scenario-stage { padding-top: 17rem; }
+  .scenario-portrait { inset: 3.5rem auto auto 0; width: 65%; height: 17rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scenario-portrait, .scenario-dialogue { animation: none; }
+}
+.scenario-drag-ghost {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  translate: -50% -50%;
+  background: #fff0d3;
+  color: #261c30;
+  border: 2px solid #dbb778;
+  border-radius: .65rem;
+  padding: .55rem .9rem;
+  box-shadow: 0 4px 18px #21182575;
+}
