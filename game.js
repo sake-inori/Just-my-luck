@@ -77,6 +77,10 @@ try {
     state.completed = [...new Set(state.completed)].filter((id) => caseSegments.includes(id));
     state.earnedBadges = badges.filter((badge) =>
       badge.requires.every((id) => state.completed.includes(id))).map(({ id }) => id);
+    const savedBurn = state.story?.seg === "cafeteria" && state.story.scenario;
+    if (savedBurn?.phase === "practice" && !savedBurn.burnVersion) {
+      Object.assign(savedBurn, { step: 0, elapsed: 0, burnVersion: 1 });
+    }
     if (state.story?.seg === "classroom" || (schoolScenario[state.story?.seg] && !state.story.scenario)) {
       state.story = null;
       if (state.screen === "story") state.screen = "campus";
@@ -395,8 +399,9 @@ function speakerName(who) {
 function lineHtml(line) {
   if (line.who === "narrator") return `<p class="feed-line narrator${line.tone ? " " + line.tone : ""}">${escapeHtml(line.text)}</p>`;
   const isYou = line.who === "you";
+  const portrait = npcPortraits[line.who];
   return `<div class="feed-line${isYou ? " you" : ""}${line.tone ? " " + line.tone : ""}">
-    <span class="feed-speaker">${escapeHtml(speakerName(line.who))}${isYou ? ' <span class="voice-label">Inner voice</span>' : ""}</span>
+    <span class="feed-speaker">${portrait ? `<img class="feed-portrait" src="${asset(portrait)}" alt="">` : ""}${escapeHtml(speakerName(line.who))}${isYou ? ' <span class="voice-label">Inner voice</span>' : ""}</span>
     <span class="feed-text">${escapeHtml(line.text)}</span></div>`;
 }
 
@@ -898,7 +903,7 @@ function render(focusMain = false) {
   scenarioPointer = null;
   if (state.screen === "story" && state.story?.scenario) {
     app.innerHTML = scenarioView();
-    if (runScenarioStep() === "timer") startScenarioTimer(8);
+    if (state.story.seg === "cafeteria" && state.story.scenario.phase === "practice") startBurnCooling(state.story.scenario);
   }
   else if (state.screen === "story" && state.story) app.innerHTML = storyView();
   else if (state.screen === "chapter-end") app.innerHTML = chapterEndView();
@@ -1254,6 +1259,11 @@ app.addEventListener("input", (event) => {
     document.querySelector("#account-email-error").hidden = true;
   }
   if (event.target.id === "character-name") event.target.setCustomValidity("");
+  if (event.target.id === "burn-temperature") {
+    state.story.scenario.temperature = Number(event.target.value);
+    showBurnTemperature(event.target.value);
+    persist();
+  }
   if (event.target.id === "scenario-answer") {
     state.story.scenario.draft = event.target.value;
     persist();
@@ -1309,3 +1319,4 @@ if (state.account) {
 else state.screen = "title";
 persist();
 render();
+

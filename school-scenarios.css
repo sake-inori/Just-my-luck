@@ -87,3 +87,128 @@
   padding: .55rem .9rem;
   box-shadow: 0 4px 18px #21182575;
 }
+
+
+/* Daylight treatment and readable dialogue */
+.scenario-stage {
+  background: linear-gradient(180deg, #fff4d739, transparent 48%, #3d2a4624), var(--scenario-bg) center / cover, #dfcfbd;
+  color: #261d31;
+  border-color: #dbcbb9;
+}
+.scenario-heading {
+  padding: .65rem 1.05rem;
+  background: #fff7e9f5;
+  border: 1px solid #fffdf4;
+  border-radius: 1rem;
+  box-shadow: 0 6px 18px #3e284132;
+  text-shadow: none;
+}
+.scenario-heading p, .scenario-step { color: #5c3d73; font-size: .95rem; }
+.scenario-heading h1 { font-size: clamp(1.65rem, 4vw, 3.45rem); line-height: 1.08; }
+.scenario-portrait {
+  object-fit: contain;
+  object-position: bottom left;
+  inset: auto auto 1% 2%;
+  width: min(40%, 28rem);
+  height: 78%;
+  filter: drop-shadow(0 8px 13px #30253d48);
+}
+.scenario-dialogue {
+  background: #fffaf1;
+  color: #30233a;
+  border-color: #e0cfb8;
+  font-size: clamp(1.075rem, 1.65vw, 1.3rem);
+  line-height: 1.55;
+  width: min(77%, 54rem);
+}
+.scenario-dialogue p, .scenario-dialogue label { color: inherit; }
+.scenario-dialogue .scenario-speaker, .scenario-dialogue .scenario-step { color: #583b77; }
+.scenario-dialogue .scenario-direction, .scenario-dialogue .scenario-hint { color: #51465a; }
+.scenario-dialogue .scenario-feedback { background: #f4ebfb; border-color: #7858a6; }
+.scenario-dialogue a, .scenario-text { color: #51317b; }
+.scenario-workbench .scenario-target { color: #392550; background: #f5edf9; border-color: #9a7ab2; }
+.scenario-dialogue button, .scenario-dialogue textarea { font-size: max(1rem, .93em); }
+.scenario-dialogue .scenario-spoken { font-size: clamp(1.3rem, 2.35vw, 1.8rem); }
+.feed-portrait { width: 2.25rem; height: 2.45rem; object-fit: cover; object-position: top; vertical-align: middle; margin-inline-end: .55rem; }
+.opening {
+  background-image: linear-gradient(90deg, transparent 34%, #fff1d52e 75%, #fff1d555), url("assets/opening-town.jpg");
+}
+.opening-subheading { font-size: clamp(1.14rem, 2.1vw, 1.72rem); color: #fff9eb; text-shadow: 0 2px 7px #2e1b32, 0 1px 2px #2e1b32; }
+.opening-begin .primary { font-size: clamp(1.12rem, 2vw, 1.55rem); }
+
+.burn-practice { padding-top: clamp(7.5rem, 18vh, 12rem); }
+.burn-practice .scenario-dialogue { width: min(100%, 66rem); margin-inline: auto; }
+.burn-station { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; align-items: stretch; }
+.burn-sink {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(11rem, 30vw, 19rem);
+  min-width: 0;
+  color: #26354a;
+  background: radial-gradient(ellipse at 52% 75%, #ccd9dc 0 17%, #e9f1f0 29% 52%, #f2e9d9 53% 100%);
+  border: 1px solid #c9bda9;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+button.burn-sink { border: 2px dashed #76639a; width: 100%; }
+.burn-spout {
+  position: absolute;
+  width: 25%;
+  height: 25%;
+  top: 10%;
+  left: 25%;
+  border: clamp(.6rem, 2vw, 1.3rem) solid #8fa0a9;
+  border-bottom: 0;
+  border-right-color: #657883;
+  border-radius: 50% 50% 0 0;
+  pointer-events: none;
+}
+.burn-stream {
+  position: absolute;
+  z-index: 2;
+  top: 34%; bottom: 17%; left: 39%; width: 9%;
+  background: repeating-linear-gradient(105deg, #c4f8ffbd 0 5px, #6cc7e6a8 6px 11px, #ffffffa3 12px 16px);
+  background-size: 100% 32px;
+  border-radius: 40%;
+  animation: burn-water 450ms linear infinite;
+  pointer-events: none;
+}
+@keyframes burn-water { to { background-position: 0 32px; } }
+.burn-handle { align-self: start; justify-self: end; margin: .75rem; }
+.burn-target-label { align-self: end; background: #fffdf5; z-index: 3; border-radius: 2rem; padding: .25rem .8rem; margin: .55rem; }
+.burn-arm-at-sink { position: absolute; z-index: 1; top: 49%; left: 17%; width: 72%; pointer-events: none; }
+.burn-arm-at-sink .burn-band { position: absolute; width: 19%; right: 37%; top: 26%; transform: rotate(82deg); }
+.burn-prop { width: 100%; object-fit: contain; pointer-events: none; display: block; }
+.burn-item { display: grid; place-items: center; gap: .35rem; width: 100%; }
+.burn-item .burn-prop { height: clamp(3.5rem, 11vw, 7rem); }
+.burn-controls { min-width: 0; display: grid; align-content: center; gap: .35rem; }
+.burn-controls p { margin: .25rem 0; }
+#scenario-status:empty { display: none; }
+#burn-temperature {
+  margin: .5rem 0 0;
+  border-radius: 1rem;
+  height: 1.8rem;
+  width: 100%;
+  appearance: none;
+  background: linear-gradient(90deg, #c8eaf5 0 25%, #74cdbd 25% 58.5%, #f4ca9b 58.5% 81%, #eeb29f 81%);
+  cursor: ew-resize;
+}
+#burn-temperature::-webkit-slider-thumb { appearance: none; width: 1.65rem; height: 1.65rem; border: 3px solid #563f77; border-radius: 50%; background: #fffaf1; }
+#burn-temperature::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border: 3px solid #563f77; border-radius: 50%; background: #fffaf1; }
+#burn-temperature:focus-visible { outline: 3px solid #5d3f7d; outline-offset: 3px; }
+.burn-scale { display: flex; justify-content: space-between; font-size: .95rem; }
+.burn-scale strong { color: #19584d; }
+#burn-temperature-label { float: right; font-weight: 800; color: #51317b; }
+#burn-progress { width: 100%; accent-color: #4a887a; margin: .15rem 0; }
+@media (max-width: 680px) {
+  .scenario-dialogue { width: 100%; }
+  .scenario-portrait { inset: 4.5rem auto auto 1%; width: 58%; height: 16rem; }
+  .scenario-stage { padding-top: 18rem; }
+  .burn-practice { padding-top: 7.6rem; }
+  .burn-station { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .burn-stream { animation: none; } }
+.burn-result { position: relative; width: min(16rem, 100%); margin: .5rem 0; }
+.burn-result img { width: 100%; display: block; }
+.burn-result .burn-result-pad { position: absolute; top: 32%; left: 26%; width: 25%; }

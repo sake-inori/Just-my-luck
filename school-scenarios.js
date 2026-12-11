@@ -1,9 +1,18 @@
+const npcPortraits = {
+  jamie: "jamie-chen.png",
+  maya: "maya-rivera.png",
+  leo: "leo-brooks.png",
+  coach: "coach-miller.png",
+  wilson: "mr-wilson.png",
+  bennett: "ms-bennett.png"
+};
+
 const schoolScenario = {
   cafeteria: {
     title: "Hot Water Burn", place: "Classroom", art: "classroom", speaker: "Jamie Chen", portrait: "jamie",
-    intro: "Jamie spills hot water on his forearm while setting up the Spirit Week display. Maya is holding a cup of ice. There's a sink beside the table.",
+    intro: "Maya spills hot water on her forearm while setting up the Spirit Week display. Jamie reaches for a cup of ice. There's a sink beside the table.",
     choices: ["Put an ice cube on the burn.", "Hold the burn under cool running water."],
-    reactions: ["Maya lifts an ice cube. Her hand stops just before it touches Jamie's skin.", "Jamie follows you to the sink. Maya sets the ice aside."],
+    reactions: ["Jamie lifts an ice cube, then pauses before it touches Maya’s skin.", "Maya follows you to the sink. Jamie sets the ice aside."],
     prompt: "Wouldn’t ice cool it faster?",
     cues: [/\b(cool|lukewarm|cold)\b.*\bwater\b|\brunning water\b/, /(?:avoid|skip|don.t|do not|no|instead of|rather than|never|not use|not put)\b[^.!?]{0,24}\bice\b|ice\b[^.!?]{0,32}\b(damage|hurt|worse|harm|too cold)\b/],
     unsafe: /(?:^|[.!?]\s*|\bi would\s+)(?:use|apply|put|rub)\s+(?:an?\s+)?ice\b|\bhot water\b/,
@@ -11,12 +20,12 @@ const schoolScenario = {
     model: "Let’s use clean, cool running water. Ice directly on the burn can damage the skin.",
     reply: "Oh, really? I never knew that. Let’s use the sink.",
     steps: [
-      ["tap", "Turn on the faucet", "Cool water", "Choose cool running water."],
-      ["drag", "Position Jamie’s forearm", "Forearm", "Water stream"],
-      ["tap", "Check the wet wristband while the burn cools", "Inspect wristband", "Check whether it’s stuck to the skin."],
-      ["drag", "The wristband is loose. Keep the burn under the water.", "Wristband clasp", "Open clasp"],
-      ["timer", "Keep the burn under cool running water", "", "Real first aid: cool for 5–20 minutes. The demo compresses time."],
-      ["drag", "Loosely cover the cooled burn", "Nonstick dressing", "Cooled burn"]
+      ["faucet", "Turn on the faucet and choose cool water"],
+      ["drag", "Move Maya’s forearm under the stream"],
+      ["check", "Check the wristband while the burn cools"],
+      ["unfasten", "Unfasten the loose wristband"],
+      ["timer", "Keep the burn under the cool stream"],
+      ["drag", "Loosely cover the cooled burn"]
     ],
     takeaway: "Start cooling promptly. Remove loose items near the burn while it cools. Leave anything stuck to the skin in place, then cover loosely.",
     source: "https://www.redcross.org/take-a-class/resources/learn-first-aid/burns"
@@ -75,8 +84,6 @@ function scenarioView() {
   const escape = escapeHtml;
   const button = (action, label, css = "primary") => `<button type="button" class="${css}" data-scenario="${action}">${label}</button>`;
   let content;
-  const waterOptions = seg === "cafeteria" && run.step === 0
-    ? button("warm", "Warm water", "secondary") + " " : "";
   switch (run.phase) {
     case "intro":
       content = `<p>${scene.intro}</p><div class="scenario-actions">${scene.choices.map((label, i) => button("choice-" + i, `${"AB"[i]} · ${label}`, "secondary")).join("")}</div>`;
@@ -96,30 +103,36 @@ function scenarioView() {
       content = `<p class="scenario-spoken">“${scene.reply}”</p>${button("practice", "Start hands-on practice")}`;
       break;
     case "practice": {
-      const meter = kind === "timer" || kind === "hold"
-        ? `<progress id="scenario-meter" max="${kind === "timer" ? 8 : 3}" value="${kind === "timer" ? Math.min(8, coolingSeconds(run)) : run.elapsed}" aria-label="${kind === "timer" ? "Cooling" : "Pressure"} progress"></progress>` : "";
+      if (seg === "cafeteria") {
+        content = burnWorkbench(run, task, button);
+        break;
+      }
+      const meter = kind === "hold"
+        ? `<progress id="scenario-meter" max="3" value="${run.elapsed}" aria-label="Pressure progress"></progress>` : "";
       const controls = kind === "drag"
         ? `<div class="scenario-workbench">${button("pick", tool, "secondary scenario-tool")} ${button("drop", target, "secondary scenario-target")}</div><p class="scenario-hint">Drag to the target, or select the item and then the target.</p>`
         : kind === "timer" ? `<p class="scenario-hint">${target}</p>`
         : kind === "hold" ? `${button("hold", tool)}<p class="scenario-hint">Hold the button, or ${button("toggle-hold", "maintain pressure by tapping", "scenario-text")}. ${target}</p>`
-        : `<p class="scenario-hint">${target}</p>${waterOptions}${button("step", tool)}`;
+        : `<p class="scenario-hint">${target}</p>${button("step", tool)}`;
       content = `<p class="scenario-step">Step ${run.step + 1} of ${scene.steps.length}${seg === "cafeteria" && run.step >= 2 && run.step <= 4 ? " · Water running" : ""}</p><h2>${task}</h2>${controls}${meter}<p id="scenario-status" role="status"></p>`;
       break;
     }
     case "done":
       content = `<h2>Case complete</h2><p>${scene.takeaway}</p>
+        ${seg === "cafeteria" ? `<figure class="burn-result"><img src="${asset("burn-forearm.png")}" alt="Maya’s forearm with the cooled burn loosely covered">
+          <img class="burn-result-pad" src="${asset("burn-dressing.png")}" alt=""></figure>` : ""}
         ${state.story.ended.newBadges.length ? `<div class="scenario-badges">${state.story.ended.newBadges.map((badge) => badgeCard(badge)).join("")}</div>` : ""}
         <div class="scenario-actions">${button("exit", "Return to campus map")}${button("replay", "Replay case", "secondary")}</div>
         <p class="scenario-hint"><a href="${scene.source}" target="_blank" rel="noopener">American Red Cross first-aid guidance</a></p>`;
       break;
   }
   const speaking = run.phase === "answer" || run.phase === "response";
-  const portrait = run.phase === "intro" ? (seg === "gym" ? "coach" : "maya") : scene.portrait;
+  const portrait = npcPortraits[run.phase === "intro" ? (seg === "gym" ? "coach" : "maya") : scene.portrait];
   return `${header('<button class="crumb" data-action="leave-story">Campus map</button>')}
     <main id="main" class="scenario-main" tabindex="-1">
-      <article class="scenario-stage" aria-label="${scene.title}" style="--scenario-bg:url('assets/scene-${scene.art}.jpg')">
+      <article class="scenario-stage${seg === "cafeteria" && run.phase === "practice" ? " burn-practice" : ""}" aria-label="${scene.title}" style="--scenario-bg:url('${asset(`scene-${scene.art}.jpg`)}')">
         <div class="scenario-heading"><p>${scene.place}</p><h1>${scene.title}</h1></div>
-        ${["intro","answer","feedback","response"].includes(run.phase) ? `<div class="scenario-portrait portrait-${portrait}" aria-hidden="true"></div>` : ""}
+        ${["intro","answer","feedback","response"].includes(run.phase) ? `<img class="scenario-portrait" src="${asset(portrait)}" alt="">` : ""}
         <section class="scenario-dialogue">
           ${speaking ? `<p class="scenario-speaker">${scene.speaker}</p>` : run.phase === "feedback" ? `<p class="scenario-speaker">${run.ai ? "AI-assisted feedback" : "Practice feedback"}</p>` : ""}
           ${content}
@@ -132,7 +145,7 @@ function scenarioNextStep() {
   const { seg, scenario: run } = state.story;
   stopScenarioTimer();
   run.step += 1;
-  if (seg === "cafeteria" && run.step === 2) run.coolingStarted = Date.now();
+  if (seg === "cafeteria" && run.step === 2) run.cooled = 0;
   run.elapsed = 0;
   if (run.step === schoolScenario[seg].steps.length) {
     const locked = caseSegments.filter((id) => !caseUnlocked(id));
@@ -162,16 +175,12 @@ function refreshScenario() {
   if (state.story.scenario.phase === "answer") document.querySelector("#scenario-answer")?.focus();
 }
 
-function coolingSeconds(run) {
-  return run.coolingStarted ? Math.floor((Date.now() - run.coolingStarted) / 1000) : 0;
-}
-
 function startScenarioTimer(limit) {
   if (scenarioTimer !== null && scenarioTimer !== undefined) return;
   const run = state.story.scenario;
   scenarioTimer = setInterval(() => {
     if (state.screen !== "story" || state.story?.scenario !== run) return stopScenarioTimer();
-    run.elapsed = runScenarioStep() === "timer" ? coolingSeconds(run) : run.elapsed + 1;
+    run.elapsed += 1;
     const meter = document.querySelector("#scenario-meter");
     if (meter) meter.value = run.elapsed;
     if (run.elapsed >= limit) scenarioNextStep();
@@ -188,12 +197,16 @@ function scenarioAction(action) {
       break;
     case "revise": run.phase = "answer"; run.draft = run.answers[0]; break;
     case "respond": run.phase = "response"; break;
-    case "practice": run.phase = "practice"; break;
+    case "practice": run.phase = "practice"; run.burnVersion = 1; break;
     case "exit": return goTo("campus");
     case "replay": return beginSchoolScenario(seg);
-    case "warm":
-      document.querySelector("#scenario-status").textContent = "Use the cool setting to cool the burn."; 
-      return;
+    case "faucet": run.faucetOpen = true; break;
+    case "confirm-temperature":
+      if (!isCoolSetting(run.temperature ?? 4)) {
+        document.querySelector("#scenario-status").textContent = "Move the handle into the marked cool range.";
+        return;
+      }
+      return scenarioNextStep();
     case "step": return scenarioNextStep();
     case "pick":
       scenarioPicked = !scenarioPicked;
@@ -278,7 +291,13 @@ function wireScenarioControls() {
     if (!scenarioPointer.ghost && Math.hypot(event.clientX - scenarioPointer.x, event.clientY - scenarioPointer.y) > 8) {
       const ghost = document.createElement("div");
       ghost.className = "scenario-drag-ghost";
-      ghost.textContent = document.querySelector('[data-scenario="pick"]').textContent;
+      const item = document.querySelector('[data-scenario="pick"]');
+      const prop = item.querySelector("img");
+      if (prop) {
+        const image = prop.cloneNode();
+        image.style.width = "7rem";
+        ghost.append(image);
+      } else ghost.textContent = item.textContent;
       ghost.setAttribute("aria-hidden", "true");
       document.body.append(ghost);
       scenarioPointer.ghost = ghost;
@@ -321,4 +340,75 @@ function wireScenarioControls() {
 function runScenarioStep() {
   const run = state.story?.scenario;
   if (state.screen === "story" && run?.phase === "practice") return schoolScenario[state.story.seg].steps[run.step]?.[0];
+}
+
+
+
+const burnCoolingDuration = 12;
+const burnTemperatureLabels = ["Very cold", "Cold", "Cool", "Cool", "Lukewarm", "Warm", "Hot"];
+const isCoolSetting = value => value >= 2 && value <= 3;
+
+function burnWorkbench(run, task, button) {
+  const sprite = (file, css = "") => `<img class="burn-prop ${css}" src="${asset(file)}" alt="" draggable="false">`;
+  const arm = sprite("burn-forearm.png");
+  const wristband = sprite("burn-wristband.png", "burn-band");
+  const dressing = sprite("burn-dressing.png", "burn-dressing");
+  const flow = run.step >= 1 && run.step <= 4;
+  const temperature = run.temperature ?? 4;
+  let controls = "";
+  if (run.step === 0) {
+    controls = run.faucetOpen ? `<label for="burn-temperature">Water handle <output id="burn-temperature-label">${burnTemperatureLabels[temperature]}</output></label>
+      <input id="burn-temperature" type="range" min="0" max="6" step="1" value="${temperature}" aria-valuetext="${burnTemperatureLabels[temperature]}" aria-describedby="burn-cool-hint">
+      <div class="burn-scale" aria-hidden="true"><span>Cold</span><strong>Cool</strong><span>Hot</span></div>
+      <p id="burn-cool-hint">Aim for the marked cool range. Use clean running water.</p>${button("confirm-temperature","Use this setting")}`
+      : '<p>Click the faucet handle to adjust the water temperature.</p>';
+  } else if (run.step === 1) {
+    controls = button("pick", `${arm}<span>Maya’s forearm</span>`, "secondary scenario-tool burn-item");
+  } else if (run.step === 2) {
+    controls = button("step", `${wristband}<span>Inspect wristband</span>`, "secondary burn-item");
+  } else if (run.step === 3) {
+    controls = '<p>The wristband moves freely. Open its clasp while the arm stays under water.</p>' +
+      button("step", `${wristband}<span>Unfasten clasp</span>`, "secondary burn-item");
+  } else if (run.step === 4) {
+    controls = '<p>Real first aid: cool for 5–20 minutes. This timer is shortened for practice.</p>';
+  } else {
+    controls = button("pick", `${dressing}<span>Nonstick dressing</span>`, "secondary scenario-tool burn-item");
+  }
+  const sinkContents = `<span class="burn-spout" aria-hidden="true"></span>${flow ? '<span class="burn-stream" aria-hidden="true"></span>' : ""}
+    ${run.step >= 2 ? `<span class="burn-arm-at-sink">${arm}${run.step < 4 ? wristband : ""}</span>` : ""}`;
+  const sink = run.step === 1 || run.step === 5
+    ? button("drop", `${sinkContents}<span class="burn-target-label">${run.step === 1 ? "Water stream" : "Cooled burn"}</span>`, "burn-sink scenario-target")
+    : `<div class="burn-sink">${sinkContents}${run.step === 0 ? button("faucet", "Faucet handle", "secondary burn-handle") : ""}</div>`;
+  return `<p class="scenario-step">Hot Water Burn · Hands-on practice</p><h2>${task}</h2>
+    <div class="burn-station">${sink}<div class="burn-controls">${controls}
+      ${run.step === 1 || run.step === 5 ? "<p>Drag the item to the target, or select the item and then the target.</p>" : ""}
+      ${run.step >= 2 && run.step <= 4 ? `<label for="burn-progress">Simulated cooling</label><progress id="burn-progress" max="${burnCoolingDuration}" value="${run.cooled || 0}"></progress>` : ""}
+      <p id="scenario-status" role="status"></p></div></div>`;
+}
+
+function showBurnTemperature(value) {
+  const label = burnTemperatureLabels[value];
+  document.querySelector("#burn-temperature-label").textContent = label;
+  document.querySelector("#burn-temperature").setAttribute("aria-valuetext", label);
+}
+
+function startBurnCooling(run) {
+  if (run.step < 2 || run.step > 4) return;
+  const tick = () => {
+    if (state.screen !== "story" || state.story?.scenario !== run) return stopScenarioTimer();
+    run.cooled = Math.min(burnCoolingDuration, (run.cooled || 0) + 1);
+    const meter = document.querySelector("#burn-progress");
+    if (meter) meter.value = run.cooled;
+    persist();
+    if (run.cooled >= burnCoolingDuration) {
+      if (run.step === 4) scenarioNextStep();
+      else {
+        stopScenarioTimer();
+        const status = document.querySelector("#scenario-status");
+        if (status) status.textContent = "Cooling complete. Finish the wristband step.";
+      }
+    }
+  };
+  if (run.cooled >= burnCoolingDuration && run.step === 4) scenarioTimer = setTimeout(tick, 0);
+  else scenarioTimer = setInterval(tick, 1000);
 }
