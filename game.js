@@ -14,20 +14,31 @@ const town = [
   { id: "town-library", label: "After-school club", x: 29, y: 74, zone: [15, 46, 40, 72], title: "Chapter 02: After School Plans", detail: "One More Thing Before Home. Club activities with classmates. Coming soon." }
 ];
 
-const campusMapVersion = 2;
-const campusStart = { x: 46, y: 93.7 };
+const campusMapVersion = 3;
+const campusStart = { x: 3, y: 48.1 };
 
-// Campus spots and hit zones use percentages of the full, unscrolled illustration.
+// Coordinates are percentages of the wide campus illustration.
 const campus = [
-  { id: "classroom", label: "Classroom", x: 51, y: 72.9, zone: [6, 61, 50.5, 74.3], pin: { x: 29.1, y: 72.8, width: 28.4 }, art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "A banner, a hot craft tool, and a change of plans." },
-  { id: "cafeteria", label: "Cafe", x: 52, y: 62.3, zone: [54, 51.5, 95, 65.9], pin: { x: 72.4, y: 64.4, width: 20.8 }, art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
-  { id: "gym", label: "Gym", x: 44, y: 56.8, zone: [6, 43.8, 48, 57.8], pin: { x: 27.2, y: 56.4, width: 21.6 }, art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
-  { id: "school-library", label: "Library", x: 46.6, y: 46.6, zone: [51, 34.7, 94, 48], pin: { x: 72.4, y: 46.6, width: 23.6 }, art: "library", title: "A Very Quiet Detour", time: "9:35 AM", detail: "Jamie needs supplies from the library." },
-  { id: "field", label: "Playground", x: 46.7, y: 39.2, zone: [4, 29.3, 44.8, 40.5], pin: { x: 26.8, y: 39, width: 30.4 }, art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
-  { id: "lab", label: "Science Lab", x: 47.4, y: 30.1, zone: [54, 18.1, 95, 31.6], pin: { x: 72.8, y: 30.1, width: 32 }, art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
-  { id: "stairs", label: "Stairwell", x: 48.2, y: 22.2, zone: [10, 10.1, 46.8, 23.7], pin: { x: 27.4, y: 22.3, width: 27.2 }, art: "stairs", title: "Between Bells", time: "12:30 PM", detail: "A dropped box stops traffic on the stairs." },
-  { id: "restroom", label: "Restroom", x: 57.4, y: 12.2, zone: [55.2, 1.4, 92, 13.7], pin: { x: 72.8, y: 12.2, width: 26.5 }, art: "restroom", title: "Down the Hall", time: "11:50 AM", detail: "A classmate asks for help after slipping." }
+  { id: "classroom", label: "Classroom", x: 12.1, y: 50.5, zone: [3, 51.2, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "A banner, a hot craft tool, and a change of plans." },
+  { id: "cafeteria", label: "Cafeteria", x: 25.3, y: 45.9, zone: [10.3, 10.6, 34.4, 43.6], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
+  { id: "gym", label: "Gym", x: 38.5, y: 47.8, zone: [32.8, 48.2, 62.6, 92.5], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
+  { id: "field", label: "Athletic Field", x: 52.3, y: 43.1, zone: [33.5, 3.5, 64.8, 40.5], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
+  { id: "lab", label: "Science Lab", x: 71.3, y: 46.8, zone: [65.7, 47.5, 93.8, 92.5], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
+  { id: "courtyard", label: "Courtyard", x: 85, y: 42.1, zone: [78.2, 14, 99.5, 47.6], title: "Courtyard", detail: "A garden with a fountain and space to take a breath." }
 ];
+
+const campusTrail = [
+  campusStart,
+  { x: 7.5, y: 50.2 },
+  ...campus,
+  { x: 18.7, y: 46.7 },
+  { x: 31.5, y: 46.7 },
+  { x: 45.5, y: 44.7 },
+  { x: 58, y: 43.4 },
+  { x: 65, y: 46 },
+  { x: 77, y: 45.7 },
+  { x: 81, y: 44 },
+].sort((a, b) => a.x - b.x);
 
 
 const app = document.querySelector("#app");
@@ -267,14 +278,14 @@ function mapView(kind) {
       <div class="map-heading">
         <section class="section-title">${inTown ? "" : '<p class="eyebrow">SCHOOL · MONDAY</p>'}
           <h1>${inTown ? `${escapeHtml(playerName())}, Welcome to Morningside` : "Morningside High"}</h1>
-          <p>${inTown ? "Click anywhere to explore the town" : "Start at the school entrance and follow the trail up the map."}</p>
+          <p>${inTown ? "Click anywhere to explore the town" : "Follow the trail from the Starting Point. Click a location to visit it."}</p>
         </section>
         ${inTown ? accountButton() : '<button class="secondary" data-action="town">Back to town</button>'}
       </div>
       <div class="map-layout">
         <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
           <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
-            <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map, starting at the school entrance"}. Click or use the arrow keys to walk.">
+            <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
               <img class="map-art" src="${asset(`${kind}.jpg`)}" alt="" draggable="false">
               <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
               ${places.map((place) => {
@@ -282,11 +293,9 @@ function mapView(kind) {
                 const caseId = inTown ? null : segmentForPlace(place.id);
                 const done = caseId && caseComplete(caseId);
                 const current = inTown ? place.id === "school" : caseId && (caseUnlocked(caseId) || done);
-                const pin = place.pin ?? place;
-                const width = place.pin ? `;--pin-width:${pin.width}%` : "";
                 const marker = done ? "✓" : visit || current ? "✦" : "·";
                 return `<button class="map-pin${inTown ? "" : " campus-pin"}${current ? " lit" : ""}"
-                   style="--x:${pin.x}%;--y:${pin.y}%${width}"
+                   style="--x:${place.x}%;--y:${place.y}%"
                   type="button" data-place="${place.id}" aria-label="${place.label}${inTown && !current ? ", coming soon" : caseId ? ", " + caseStatus(caseId) : visit ? ", explored" : ""}">
                   ${inTown || marker !== "·" ? `<span class="pin-dot" aria-hidden="true">${marker}</span>` : ""}
                   ${inTown ? `<span class="pin-label">${place.label}</span>` : ""}
@@ -426,7 +435,7 @@ function startSegment(id) {
     delegations: [], fired: [], history: [], checkpoint: null,
     verb: null, pending: null, explain: null, ended: null, quiz: null
   };
-  if (seg.mapPlace) rememberLocation(seg.mapPlace);
+  if (seg.mapPlace) rememberLocation(seg.mapPlace, seg.kind === "case");
   if (seg.kind === "check") state.story.quiz = { index: 0, picked: null, answers: [] };
   else goToNode(seg.start);
   goTo("story");
@@ -902,7 +911,7 @@ function render(focusMain = false) {
   else if (state.screen === "avatar") app.innerHTML = avatarView();
   else app.innerHTML = openingView();
   if (state.screen === "campus") {
-    revealCampusPosition(app.querySelector("#map-stage"), state.positions.campus.y);
+    revealCampusPosition(app.querySelector("#map-stage"), state.positions.campus.x);
   }
   if (focusMain) {
     document.querySelector(state.screen === "account" ? "#account-email" : "#main").focus({ preventScroll: true });
@@ -915,15 +924,24 @@ function cancelWalk() {
   animation = null;
 }
 
-function revealCampusPosition(map, y) {
+function revealCampusPosition(map, x) {
   const viewport = map.parentElement;
-  const feet = map.offsetTop + map.clientHeight * y / 100;
-  const margin = 76;
-  if (feet < viewport.scrollTop + margin) {
-    viewport.scrollTop = feet - margin;
-  } else if (feet > viewport.scrollTop + viewport.clientHeight - margin) {
-    viewport.scrollTop = feet - viewport.clientHeight + margin;
+  const avatarX = map.clientWidth * x / 100;
+  const margin = 52;
+  if (avatarX < viewport.scrollLeft + margin) {
+    viewport.scrollLeft = avatarX - margin;
+  } else if (avatarX > viewport.scrollLeft + viewport.clientWidth - margin) {
+    viewport.scrollLeft = avatarX - viewport.clientWidth + margin;
   }
+}
+
+function campusTrailY(x) {
+  const next = campusTrail.findIndex((point) => point.x >= x);
+  if (next === -1) return campusTrail[campusTrail.length - 1].y;
+  if (next === 0) return campusTrail[0].y;
+  const from = campusTrail[next - 1];
+  const to = campusTrail[next];
+  return from.y + (to.y - from.y) * (x - from.x) / (to.x - from.x);
 }
 
 function walkTo(x, y, onArrive) {
@@ -932,6 +950,7 @@ function walkTo(x, y, onArrive) {
   cancelWalk();
   const kind = state.screen;
   const position = state.positions[kind];
+  const followTrail = kind === "campus" && Boolean(onArrive);
   const mark = map.querySelector(".mini-anchor");
   const target = map.querySelector(".walk-target");
   const line = map.querySelector(".walk-line");
@@ -949,20 +968,23 @@ function walkTo(x, y, onArrive) {
   line.style.top = position.y + "%";
   line.style.width = distance + "px";
   line.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
-  line.classList.add("visible");
+  line.classList.toggle("visible", !followTrail);
   mark.classList.toggle("leftward", deltaX < 0);
   mark.classList.add("walking");
   const startX = position.x;
   const startY = position.y;
+  const trailOffset = followTrail ? startY - campusTrailY(startX) : 0;
   const startTime = performance.now();
   function frame(now) {
     const amount = duration ? Math.min((now - startTime) / duration, 1) : 1;
     const eased = amount * amount * (3 - 2 * amount);
     position.x = startX + deltaX * eased;
-    position.y = startY + deltaY * eased;
+    position.y = followTrail
+      ? campusTrailY(position.x) + trailOffset * (1 - eased)
+      : startY + deltaY * eased;
     mark.style.left = position.x + "%";
     mark.style.top = position.y + "%";
-    if (kind === "campus") revealCampusPosition(map, position.y);
+    if (kind === "campus") revealCampusPosition(map, position.x);
     if (amount < 1) {
       animation = requestAnimationFrame(frame);
       return;
@@ -997,10 +1019,10 @@ function visitPlace(id) {
   });
 }
 
-function rememberLocation(id) {
+function rememberLocation(id, moveAvatar) {
   if (!state.visited.includes(id)) state.visited.push(id);
   const place = findPlace(id);
-  if (place) state.positions.campus = { x: place.x, y: place.y };
+  if (place && moveAvatar) state.positions.campus = { x: place.x, y: place.y };
 }
 
 /* The next thing on the schedule, as shown on the campus map. */

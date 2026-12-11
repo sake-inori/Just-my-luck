@@ -182,24 +182,21 @@ input::placeholder { color: #756d80; }
   background: var(--purple-light); color: var(--purple-dark); font-weight: 900; line-height: 1; font-size: 1rem;
 }
 .lit .pin-dot { background: var(--purple-dark); color: white; }
-.campus .map-layout { max-width: 880px; margin-inline: auto; }
 .campus-scroll {
-  position: relative; max-height: min(66svh, 640px); overflow-y: auto;
-  overscroll-behavior-y: contain; border-radius: 17px;
+  position: relative; overflow-x: auto; overscroll-behavior-x: contain; border-radius: 17px;
 }
-.campus .map-stage { aspect-ratio: 1 / 2; border-radius: 0; background: #fcf1d7; }
+.campus .map-stage { min-width: 680px; aspect-ratio: 2 / 1; border-radius: 0; background: #779665; }
 .campus .map-stage:focus-visible { outline-offset: -3px; }
 .campus .campus-pin {
-  width: var(--pin-width); min-width: 44px; min-height: 32px; height: 2.9%;
-  padding: 0; border: 0; box-shadow: none; transform: translate(-50%, -50%);
+  width: 44px; height: 44px; padding: 0; border: 0; box-shadow: none;
+  justify-content: center; transform: translate(-50%, -50%);
 }
 .campus .campus-pin, .campus .campus-pin:hover, .campus .campus-pin.lit {
   background: transparent;
 }
 .campus .campus-pin:hover, .campus .campus-pin:focus-visible {
-  outline: 2px solid var(--purple-dark); outline-offset: -1px;
+  outline: 2px solid var(--purple-dark); outline-offset: -3px;
 }
-.campus-pin .pin-dot { position: absolute; inset-inline-start: calc(100% + 3px); }
 .map-controls { padding: 8px 8px 3px; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .8125rem; font-weight: 730; }
 .control-icon { color: var(--purple-dark); font-size: 1.3rem; line-height: .75; vertical-align: -.03em; margin-right: 4px; }
 kbd { min-width: 16px; height: 18px; display: inline-grid; place-items: center; border: 1px solid var(--rule); border-radius: 4px; font: 750 .75rem/1 var(--display); background: white; }
