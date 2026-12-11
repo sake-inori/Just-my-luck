@@ -14,16 +14,31 @@ const town = [
   { id: "town-library", label: "After-school club", x: 29, y: 74, zone: [15, 46, 40, 72], title: "Chapter 02: After School Plans", detail: "One More Thing Before Home. Club activities with classmates. Coming soon." }
 ];
 
+const campusMapVersion = 3;
+const campusStart = { x: 3, y: 48.1 };
+
+// Coordinates are percentages of the wide campus illustration.
 const campus = [
-  { id: "classroom", label: "Classroom", x: 20, y: 35, zone: [8, 10, 32, 34], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "A banner, a hot craft tool, and a change of plans." },
-  { id: "school-library", label: "Library", x: 50, y: 34, zone: [37, 5, 63, 34], art: "library", title: "A Very Quiet Detour", time: "9:35 AM", detail: "Jamie needs supplies from the library." },
-  { id: "lab", label: "Science Lab", x: 79, y: 34, zone: [67, 11, 91, 34], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
-  { id: "cafeteria", label: "Cafeteria", x: 19, y: 59, zone: [5, 37, 31, 57], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
-  { id: "stairs", label: "Stairwell", x: 56, y: 58, zone: [51, 47, 62, 58], art: "stairs", title: "Between Bells", time: "12:30 PM", detail: "A dropped box stops traffic on the stairs." },
-  { id: "restroom", label: "Restrooms", x: 81, y: 59, zone: [70, 39, 91, 56], art: "restroom", title: "Down the Hall", time: "11:50 AM", detail: "A classmate asks for help after slipping." },
-  { id: "gym", label: "Gym", x: 23, y: 89, zone: [7, 61, 42, 87], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
-  { id: "field", label: "Athletic Field", x: 74, y: 89, zone: [53, 64, 96, 88], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." }
+  { id: "classroom", label: "Classroom", x: 12.1, y: 50.5, zone: [3, 51.2, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "A banner, a hot craft tool, and a change of plans." },
+  { id: "cafeteria", label: "Cafeteria", x: 25.3, y: 45.9, zone: [10.3, 10.6, 34.4, 43.6], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
+  { id: "gym", label: "Gym", x: 38.5, y: 47.8, zone: [32.8, 48.2, 62.6, 92.5], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
+  { id: "field", label: "Athletic Field", x: 52.3, y: 43.1, zone: [33.5, 3.5, 64.8, 40.5], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
+  { id: "lab", label: "Science Lab", x: 71.3, y: 46.8, zone: [65.7, 47.5, 93.8, 92.5], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
+  { id: "courtyard", label: "Courtyard", x: 85, y: 42.1, zone: [78.2, 14, 99.5, 47.6], title: "Courtyard", detail: "A garden with a fountain and space to take a breath." }
 ];
+
+const campusTrail = [
+  campusStart,
+  { x: 7.5, y: 50.2 },
+  ...campus,
+  { x: 18.7, y: 46.7 },
+  { x: 31.5, y: 46.7 },
+  { x: 45.5, y: 44.7 },
+  { x: 58, y: 43.4 },
+  { x: 65, y: 46 },
+  { x: 77, y: 45.7 },
+  { x: 81, y: 44 },
+].sort((a, b) => a.x - b.x);
 
 
 const app = document.querySelector("#app");
@@ -53,7 +68,8 @@ const freshProfile = () => ({
   names: avatars.map(() => ""),
   visited: [],
   completed: [],
-  positions: { town: { x: 49, y: 62 }, campus: { x: 49, y: 91 } },
+  campusMapVersion,
+  positions: { town: { x: 49, y: 62 }, campus: { ...campusStart } },
   story: null,
   day: 0,          // index into GAME.schedule of the next segment
   memory: [],      // memory flags kept across the day
@@ -67,6 +83,10 @@ try {
   const stored = JSON.parse(localStorage.getItem(storeKey));
   if (stored) {
     state = { ...state, ...stored };
+    if (stored.campusMapVersion !== campusMapVersion) {
+      state.campusMapVersion = campusMapVersion;
+      state.positions = { ...freshProfile().positions, ...stored.positions, campus: { ...campusStart } };
+    }
     state.characterReady = stored.characterReady ?? Boolean(stored.names?.[stored.avatar]);
     state.completed = [...new Set(state.completed)].filter((id) => caseSegments.includes(id));
     state.earnedBadges = badges.filter((badge) =>
@@ -240,6 +260,7 @@ function miniAvatar() {
   return `<div class="mini" aria-hidden="true" style="--skin:${skin};--hair:${hair};--jacket:${color}">
     <div class="mini-shadow"></div>
     <div class="mini-body ${shape}">
+      ${shape === "tuft" ? '<div class="mini-backpack"></div>' : ""}
       <div class="mini-leg left"></div><div class="mini-leg right"></div>
       <div class="mini-coat"><i></i></div>
       <div class="mini-face"><i></i><i></i></div><div class="mini-hair"><b></b><b></b></div>
@@ -258,13 +279,13 @@ function mapView(kind) {
       <div class="map-heading">
         <section class="section-title">${inTown ? "" : '<p class="eyebrow">SCHOOL · MONDAY</p>'}
           <h1>${inTown ? `${escapeHtml(playerName())}, Welcome to Morningside` : "Morningside High"}</h1>
-          <p>${inTown ? "Click anywhere to explore the town" : "Explore School cases and track your progress in your Player Profile."}</p>
+          <p>${inTown ? "Click anywhere to explore the town" : "Follow the trail from the Starting Point. Click a location to visit it."}</p>
         </section>
         ${inTown ? accountButton() : '<button class="secondary" data-action="town">Back to town</button>'}
       </div>
-      <div class="map-layout">
-        <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
-          <div class="map-stage" id="map-stage" tabindex="0" aria-label="Walkable map. Click or use the arrow keys to walk.">
+      <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
+        <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
+          <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
             <img class="map-art" src="${asset(`${kind}.jpg`)}" alt="" draggable="false">
             <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
             ${places.map((place) => {
@@ -272,35 +293,20 @@ function mapView(kind) {
               const caseId = inTown ? null : segmentForPlace(place.id);
               const done = caseId && caseComplete(caseId);
               const current = inTown ? place.id === "school" : caseId && (caseUnlocked(caseId) || done);
-              return `<button class="map-pin${current ? " lit" : ""}" style="--x:${place.x}%;--y:${place.y}%"
+              const marker = done ? "✓" : visit || current ? "✦" : "·";
+              return `<button class="map-pin${inTown ? "" : " campus-pin"}${current ? " lit" : ""}"
+                 style="--x:${place.x}%;--y:${place.y}%"
                 type="button" data-place="${place.id}" aria-label="${place.label}${inTown && !current ? ", coming soon" : caseId ? ", " + caseStatus(caseId) : visit ? ", explored" : ""}">
-                <span class="pin-dot" aria-hidden="true">${done ? "✓" : visit || inTown && current ? "✦" : "·"}</span>
-                <span class="pin-label">${place.label}</span>
+                ${inTown || marker !== "·" ? `<span class="pin-dot" aria-hidden="true">${marker}</span>` : ""}
+                ${inTown ? `<span class="pin-label">${place.label}</span>` : ""}
               </button>`;
             }).join("")}
             <div class="mini-anchor" style="left:${x}%;top:${y}%">${miniAvatar()}</div>
           </div>
-          <div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> Click anywhere to walk</span>
-            <span class="key-help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span></div>
-        </section>
-        <aside class="map-guide">
-          ${inTown ? `<div class="guide-top"><p class="eyebrow">SCHOOL</p><h2>A Day at School</h2>
-            <p>Spirit Week is underway. See what happens when Monday goes off script.</p>
-            <button type="button" class="primary full" data-place="school">Enter school</button></div>`
-          : upNextCard()}
-          <ul class="place-list" aria-label="${inTown ? "Town locations" : "Campus locations"}">
-            ${(inTown ? places.filter((place) => place.id !== "school") : places).map((place) => {
-              const lit = !inTown && state.visited.includes(place.id);
-              const caseId = inTown ? null : segmentForPlace(place.id);
-              const complete = caseId && caseComplete(caseId);
-              return `<li><button type="button" data-place="${place.id}" class="place-row" aria-label="${place.label}${inTown ? ", coming soon" : caseId ? ", " + caseStatus(caseId) : lit ? ", explored" : ""}">
-                <span class="place-dot${lit ? " lit" : ""}" aria-hidden="true">${complete ? "✓" : lit ? "✦" : "·"}</span>
-                <span>${place.label}</span>${caseId ? `<span class="row-status">${caseStatus(caseId)}</span>` : '<span class="row-status">Soon</span>'}
-              </button></li>`;
-            }).join("")}
-          </ul>
-        </aside>
-      </div>
+        </div>
+        <div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> Click anywhere to walk</span>
+          <span class="key-help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span></div>
+      </section>
     </main>`;
 }
 
@@ -411,7 +417,7 @@ function startSegment(id) {
     delegations: [], fired: [], history: [], checkpoint: null,
     verb: null, pending: null, explain: null, ended: null, quiz: null
   };
-  if (seg.mapPlace) rememberLocation(seg.mapPlace);
+  if (seg.mapPlace) rememberLocation(seg.mapPlace, seg.kind === "case");
   if (seg.kind === "check") state.story.quiz = { index: 0, picked: null, answers: [] };
   else goToNode(seg.start);
   goTo("story");
@@ -886,6 +892,9 @@ function render(focusMain = false) {
   else if (state.screen === "town" || state.screen === "campus") app.innerHTML = mapView(state.screen);
   else if (state.screen === "avatar") app.innerHTML = avatarView();
   else app.innerHTML = openingView();
+  if (state.screen === "campus") {
+    revealCampusPosition(app.querySelector("#map-stage"), state.positions.campus.x);
+  }
   if (focusMain) {
     document.querySelector(state.screen === "account" ? "#account-email" : "#main").focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -897,12 +906,33 @@ function cancelWalk() {
   animation = null;
 }
 
+function revealCampusPosition(map, x) {
+  const viewport = map.parentElement;
+  const avatarX = map.clientWidth * x / 100;
+  const margin = 52;
+  if (avatarX < viewport.scrollLeft + margin) {
+    viewport.scrollLeft = avatarX - margin;
+  } else if (avatarX > viewport.scrollLeft + viewport.clientWidth - margin) {
+    viewport.scrollLeft = avatarX - viewport.clientWidth + margin;
+  }
+}
+
+function campusTrailY(x) {
+  const next = campusTrail.findIndex((point) => point.x >= x);
+  if (next === -1) return campusTrail[campusTrail.length - 1].y;
+  if (next === 0) return campusTrail[0].y;
+  const from = campusTrail[next - 1];
+  const to = campusTrail[next];
+  return from.y + (to.y - from.y) * (x - from.x) / (to.x - from.x);
+}
+
 function walkTo(x, y, onArrive) {
   const map = document.querySelector("#map-stage");
   if (!map) return;
   cancelWalk();
   const kind = state.screen;
   const position = state.positions[kind];
+  const followTrail = kind === "campus" && Boolean(onArrive);
   const mark = map.querySelector(".mini-anchor");
   const target = map.querySelector(".walk-target");
   const line = map.querySelector(".walk-line");
@@ -920,19 +950,23 @@ function walkTo(x, y, onArrive) {
   line.style.top = position.y + "%";
   line.style.width = distance + "px";
   line.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
-  line.classList.add("visible");
+  line.classList.toggle("visible", !followTrail);
   mark.classList.toggle("leftward", deltaX < 0);
   mark.classList.add("walking");
   const startX = position.x;
   const startY = position.y;
+  const trailOffset = followTrail ? startY - campusTrailY(startX) : 0;
   const startTime = performance.now();
   function frame(now) {
     const amount = duration ? Math.min((now - startTime) / duration, 1) : 1;
     const eased = amount * amount * (3 - 2 * amount);
     position.x = startX + deltaX * eased;
-    position.y = startY + deltaY * eased;
+    position.y = followTrail
+      ? campusTrailY(position.x) + trailOffset * (1 - eased)
+      : startY + deltaY * eased;
     mark.style.left = position.x + "%";
     mark.style.top = position.y + "%";
+    if (kind === "campus") revealCampusPosition(map, position.x);
     if (amount < 1) {
       animation = requestAnimationFrame(frame);
       return;
@@ -956,9 +990,7 @@ function visitPlace(id) {
   walkTo(place.x, place.y, () => {
     if (kind === "town") {
       if (id !== "school") return showPreview(place);
-      if (state.story) goTo("story");
-      else if (state.day === 0) startSegment(GAME.schedule[0]);
-      else goTo("campus");
+      goTo("campus");
       return;
     }
     const segId = segmentForPlace(id);
@@ -967,21 +999,10 @@ function visitPlace(id) {
   });
 }
 
-function rememberLocation(id) {
+function rememberLocation(id, moveAvatar) {
   if (!state.visited.includes(id)) state.visited.push(id);
   const place = findPlace(id);
-  if (place) state.positions.campus = { x: place.x, y: place.y + 2 };
-}
-
-/* The next thing on the schedule, as shown on the campus map. */
-function upNextCard() {
-  const id = currentObjective();
-  const seg = id && segmentOf(id);
-  return `<div class="guide-top"><p class="eyebrow">SCHOOL</p>
-    <h2>${seg ? escapeHtml(seg.title) : "All available cases completed"}</h2>
-    ${seg ? `<p>${escapeHtml(seg.label)}</p>` : ""}
-    ${objectiveButton()}
-  </div>`;
+  if (place && moveAvatar) state.positions.campus = { x: place.x, y: place.y };
 }
 
 function openDialog(content, label, { drawer = false, trigger = document.activeElement } = {}) {
