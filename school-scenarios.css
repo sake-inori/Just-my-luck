@@ -164,30 +164,32 @@
 .burn-playfield { height: auto; aspect-ratio: 1.95; min-height: 230px; position: relative; isolation: isolate; border-radius: .9rem; overflow: hidden; background: #f4dfc1 url("assets/scene-classroom.jpg") center 44% / cover; }
 .burn-playfield::before { content: ""; position: absolute; inset: 0; background: #fff2dc77; }
 .burn-sprite { display: block; pointer-events: none; position: absolute; object-fit: contain; }
-.burn-maya { width: 86%; height: 100%; left: -11%; bottom: -2%; z-index: 2; transition: translate .3s ease; }
-.burn-at-sink .burn-maya { translate: 12% 0; }
+.burn-maya { width: 51.28%; height: 100%; left: 13%; bottom: 0; z-index: 2; transition: translate .3s ease; }
+.burn-foot-shadow { position: absolute; left: 33%; bottom: -.9%; width: 15%; height: 3%; translate: -50% 0; background: radial-gradient(ellipse, #32241d50, transparent 72%); pointer-events: none; transition: left .3s ease; }
+.burn-at-sink .burn-foot-shadow { left: 47%; }
+.burn-moving-arm .burn-foot-shadow { left: calc(33% + var(--arm-shift, 0px)); transition: none; }
+.burn-at-sink .burn-maya { translate: 28% 0; }
 .burn-moving-arm .burn-maya { translate: var(--arm-shift, 0px) 0; transition: none; }
-.burn-sink-unit { width: 56%; height: 89%; right: -1%; bottom: -7%; z-index: 1; }
-.burn-flow { position: absolute; z-index: 3; left: 64.5%; top: 42%; width: 1.7%; height: 30%; border-radius: 55%; background: repeating-linear-gradient(#c6f9ffe0 0 7px,#78bfdfac 7px 13px,#fcffffd6 13px 20px); background-size: 100% 20px; animation: burn-water .4s linear infinite; pointer-events: none; }
-@keyframes burn-water { to { background-position-y: 20px; } }
+.burn-sink-unit { width: 56%; height: 89%; right: -1%; bottom: 4%; z-index: 1; }
+.burn-flow { position: absolute; z-index: 3; left: 64.65%; top: 31%; width: 1.3%; height: 34%; border-radius: 15% 15% 48% 48%; background: linear-gradient(90deg, #5b9eb777, #eaffffdc 42%, #a3dcebaf 68%, #5599b46b); box-shadow: 0 0 .2rem #b2dbe45e; pointer-events: none; }
 .burn-object { position: absolute; z-index: 4; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: transparent; touch-action: none; cursor: pointer; }
 .burn-object:focus-visible { outline: 3px solid #644581; outline-offset: 2px; }
 .burn-object.scenario-tool { cursor: grab; }
 .burn-object.scenario-item-in-flight { cursor: grabbing; }
 .burn-object:not(.burn-prop-button):hover, .burn-object:not(.burn-prop-button)[aria-pressed="true"] { background: #ffe48a25; }
 .burn-object img { width: clamp(34px, 7vw, 75px); pointer-events: none; }
-.burn-tap { left: 82%; top: 53%; width: 11%; height: 13%; }
-.burn-arm { left: 44%; top: 65%; width: 18%; height: 12%; }
-.burn-water { left: 65%; top: 57%; width: 8%; height: 29%; }
+.burn-tap { left: 82%; top: 42%; width: 11%; height: 13%; }
+.burn-arm { left: 46%; top: 39%; width: 18%; height: 12%; }
+.burn-water { left: 65%; top: 46%; width: 8%; height: 29%; }
 .burn-worn { left: 59%; top: 64%; }
-.burn-tray { left: 87%; top: 86%; width: 16%; height: 12%; }
-.burn-supply { left: 86%; top: 85%; }
-.burn-patch { left: 53%; top: 65%; width: 14%; height: 13%; }
+.burn-tray { left: 87%; top: 75%; width: 16%; height: 12%; }
+.burn-supply { left: 86%; top: 74%; }
+.burn-patch { left: 59%; top: 39%; width: 14%; height: 13%; }
 .burn-sprite.burn-tray, .burn-sprite.burn-worn, .burn-sprite.burn-patch { z-index: 3; width: 8%; transform: translate(-50%,-50%); }
 .burn-sprite.burn-worn { left: 51%; rotate: 70deg; }
 .burn-controls { margin-top: .6rem; }
 @media (max-width: 680px) { .burn-playfield { min-height: 205px; } .burn-object { font-size: .78rem !important; } }
-@media (prefers-reduced-motion: reduce) { .burn-flow { animation: none; } .burn-maya { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .burn-maya, .burn-foot-shadow { transition: none; } }
 
 .burn-object.scenario-item-in-flight img { visibility: hidden; }
 
@@ -223,7 +225,7 @@
 }
 .burn-task { font-size: clamp(1rem, 2vw, 1.25rem); margin: 0; }
 .burn-task span { display: block; color: #5c3d73; font-size: .8rem; }
-.burn-fullscreen .burn-controls { grid-row: 2; align-self: start; margin: 0; gap: .1rem; }
+.burn-fullscreen .burn-controls { grid-row: 2; align-self: start; position: relative; z-index: 5; margin: 0; gap: .1rem; }
 .burn-fullscreen #burn-temperature { height: 1.2rem; margin-top: .3rem; }
 .burn-fullscreen .burn-prop-button {
   border: 0;
@@ -231,8 +233,8 @@
   padding: .15rem;
 }
 .burn-prop-button:hover img, .burn-prop-button[aria-pressed="true"] img { filter: drop-shadow(0 0 6px #ffcc46); }
-.burn-fullscreen .burn-worn { left: 49%; top: 65%; }
-.burn-finished .scenario-result { grid-row: 2; align-self: start; }
+.burn-fullscreen .burn-worn { left: 49%; top: 39%; }
+.burn-finished .scenario-result { grid-row: 1 / -1; align-self: end; margin-bottom: clamp(1rem, 8vh, 4rem); position: relative; z-index: 5; }
 .burn-finished .scenario-result h2, .burn-finished .scenario-result p { margin: .2rem 0; }
 @media (max-height: 610px) { .burn-fullscreen { grid-template-rows: minmax(150px, 1fr) 12rem; } }
 
