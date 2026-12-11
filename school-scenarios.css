@@ -239,3 +239,8 @@
 @media (max-height: 610px) { .burn-fullscreen { grid-template-rows: minmax(150px, 1fr) 12rem; } }
 
 .scenario-drag-ghost:has(img) { background: none; border: 0; padding: 0; box-shadow: none; }
+
+.burn-fullscreen > * { grid-column: 1; }
+.burn-fullscreen .burn-playfield { translate: 0 17%; }
+.burn-fullscreen .burn-controls { align-self: end; margin-bottom: 1rem; }
+@media (max-height: 610px) { .burn-fullscreen .burn-playfield { translate: 0 8%; } }
