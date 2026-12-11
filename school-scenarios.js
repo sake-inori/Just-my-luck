@@ -374,6 +374,7 @@ function burnScene(step, opened = false) {
   return `<div class="burn-playfield${atSink ? " burn-at-sink" : ""}">
     ${sprite("burn-maya-sprite.png", "maya")}
     ${sprite("burn-sink-sprite.png", "sink-unit")}
+    ${sprite("burn-vanity.png", "vanity")}
     ${running ? '<span class="burn-flow" aria-hidden="true"></span>' : ""}
     ${step === 0 ? object("pick", "Loose wristband", "worn", "burn-wristband.png") + object("drop", "Set on counter", "tray") : sprite("burn-wristband.png", "tray")}
     ${step === 1 ? object("faucet", "Faucet handle", "tap") : ""}
