@@ -139,49 +139,41 @@
 .burn-practice { padding-top: clamp(7.5rem, 18vh, 12rem); }
 .burn-practice .scenario-dialogue { width: min(100%, 66rem); margin-inline: auto; }
 .burn-station { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; align-items: stretch; }
-.burn-sink {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: clamp(11rem, 30vw, 19rem);
-  min-width: 0;
-  color: #26354a;
-  background: radial-gradient(ellipse at 52% 75%, #ccd9dc 0 17%, #e9f1f0 29% 52%, #f2e9d9 53% 100%);
-  border: 1px solid #c9bda9;
-  border-radius: 1rem;
-  overflow: hidden;
+.burn-picture, .burn-result { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: .9rem; background: #e7d9c7; }
+.burn-art { position: absolute; inset: 0; background-image: url("assets/burn-classroom-scenes.jpg"); background-size: 200% 200%; background-repeat: no-repeat; }
+.burn-art-flow { background-position: right top; }
+.burn-art-inspect { background-position: left bottom; }
+.burn-art-finished { background-position: right bottom; }
+.burn-art-cooling, .burn-art-cover {
+  background-image: url("assets/burn-classroom-followthrough.jpg");
+  background-size: auto 200%;
 }
-button.burn-sink { border: 2px dashed #76639a; width: 100%; }
-.burn-spout {
+.burn-art-cooling { background-position: center top; }
+.burn-art-cover { background-position: center bottom; }
+.burn-hotspot {
   position: absolute;
-  width: 25%;
-  height: 25%;
-  top: 10%;
-  left: 25%;
-  border: clamp(.6rem, 2vw, 1.3rem) solid #8fa0a9;
-  border-bottom: 0;
-  border-right-color: #657883;
-  border-radius: 50% 50% 0 0;
-  pointer-events: none;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -50%;
+  min-height: 44px;
+  max-width: 48%;
+  padding: .35rem .65rem;
+  background: #fffbf0f5;
+  border: 2px solid #635078;
+  border-radius: .65rem;
+  color: #30233a;
+  line-height: 1.1;
+  font-weight: 700;
+  box-shadow: 0 2px 7px #271b3860;
 }
-.burn-stream {
-  position: absolute;
-  z-index: 2;
-  top: 34%; bottom: 17%; left: 39%; width: 9%;
-  background: repeating-linear-gradient(105deg, #c4f8ffbd 0 5px, #6cc7e6a8 6px 11px, #ffffffa3 12px 16px);
-  background-size: 100% 32px;
-  border-radius: 40%;
-  animation: burn-water 450ms linear infinite;
-  pointer-events: none;
-}
-@keyframes burn-water { to { background-position: 0 32px; } }
-.burn-handle { align-self: start; justify-self: end; margin: .75rem; }
-.burn-target-label { align-self: end; background: #fffdf5; z-index: 3; border-radius: 2rem; padding: .25rem .8rem; margin: .55rem; }
-.burn-arm-at-sink { position: absolute; z-index: 1; top: 49%; left: 17%; width: 72%; pointer-events: none; }
-.burn-arm-at-sink .burn-band { position: absolute; width: 19%; right: 37%; top: 26%; transform: rotate(82deg); }
-.burn-prop { width: 100%; object-fit: contain; pointer-events: none; display: block; }
-.burn-item { display: grid; place-items: center; gap: .35rem; width: 100%; }
-.burn-item .burn-prop { height: clamp(3.5rem, 11vw, 7rem); }
+.burn-hotspot:hover, .burn-hotspot:focus-visible, .burn-hotspot[aria-pressed="true"] { background: #fff0bf; }
+.burn-hotspot-faucet { --x: 86%; --y: 61%; }
+.burn-hotspot-arm { --x: 44%; --y: 68%; }
+.burn-hotspot-stream { --x: 73%; --y: 81%; }
+.burn-hotspot-band { --x: 68%; --y: 75%; }
+.burn-hotspot-burn { --x: 39%; --y: 66%; }
+.burn-dressing-tool { display: inline-flex; align-items: center; gap: .55rem; justify-self: start; }
+.burn-dressing-tool img { width: 3.25rem; pointer-events: none; }
 .burn-controls { min-width: 0; display: grid; align-content: center; gap: .35rem; }
 .burn-controls p { margin: .25rem 0; }
 #scenario-status:empty { display: none; }
@@ -208,7 +200,4 @@ button.burn-sink { border: 2px dashed #76639a; width: 100%; }
   .burn-practice { padding-top: 7.6rem; }
   .burn-station { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { .burn-stream { animation: none; } }
-.burn-result { position: relative; width: min(16rem, 100%); margin: .5rem 0; }
-.burn-result img { width: 100%; display: block; }
-.burn-result .burn-result-pad { position: absolute; top: 32%; left: 26%; width: 25%; }
+.burn-result { width: min(30rem, 100%); margin: .5rem 0; }
