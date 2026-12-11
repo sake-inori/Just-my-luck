@@ -117,7 +117,7 @@ function scenarioView() {
       break;
     }
     case "done":
-      content = `${seg === "cafeteria" ? burnScene(5, button) + '<section class="scenario-result">' : ""}<h2>Case complete</h2><p>${scene.takeaway}</p>
+      content = `${seg === "cafeteria" ? burnScene(5) + '<section class="scenario-result">' : ""}<h2>Case complete</h2><p>${scene.takeaway}</p>
         ${state.story.ended.newBadges.length ? `<div class="scenario-badges">${state.story.ended.newBadges.map((badge) => badgeCard(badge)).join("")}</div>` : ""}
         <div class="scenario-actions">${button("exit", "Return to campus map")}${button("replay", "Replay case", "secondary")}</div>
         <p class="scenario-hint"><a href="${scene.source}" target="_blank" rel="noopener">American Red Cross first-aid guidance</a></p>${seg === "cafeteria" ? "</section>" : ""}`;
@@ -301,7 +301,8 @@ function wireScenarioControls() {
         const image = prop.cloneNode();
         image.style.width = "7rem";
         ghost.append(image);
-      } else ghost.textContent = item.textContent;
+      } else if (item.classList.contains("burn-arm")) ghost.hidden = true;
+      else ghost.textContent = item.textContent;
       ghost.setAttribute("aria-hidden", "true");
       document.body.append(ghost);
       scenarioPointer.ghost = ghost;
@@ -361,23 +362,23 @@ const burnCoolingDuration = 12;
 const burnTemperatureLabels = ["Very cold", "Cold", "Cool", "Cool", "Lukewarm", "Warm", "Hot"];
 const isCoolSetting = value => value >= 2 && value <= 3;
 
-function burnScene(step, button, opened = false) {
+function burnScene(step, opened = false) {
   const finished = step === 5;
   const atSink = step >= 3;
   const running = opened && step >= 1 && step < 4;
-  const label = (action, text, position, image = "") => {
+  const object = (action, name, position, image = "") => {
     const art = image ? `<img src="${asset(image)}" alt="" draggable="false">` : "";
-    return button(action, `${art}<span>${text}</span>`, `burn-object burn-${position}${image ? " burn-prop-button" : ""}${action === "pick" ? " scenario-tool" : ""}`);
+    return `<button type="button" data-scenario="${action}" aria-label="${name}"${action === "pick" ? ' aria-pressed="false"' : ""} class="burn-object burn-${position}${image ? " burn-prop-button" : ""}${action === "pick" ? " scenario-tool" : ""}">${art}</button>`;
   };
   const sprite = (name, position) => `<img class="burn-sprite burn-${position}" src="${asset(name)}" alt="" draggable="false">`;
   return `<div class="burn-playfield${atSink ? " burn-at-sink" : ""}">
     ${sprite("burn-maya-sprite.png", "maya")}
     ${sprite("burn-sink-sprite.png", "sink-unit")}
     ${running ? '<span class="burn-flow" aria-hidden="true"></span>' : ""}
-    ${step === 0 ? label("pick", "Loose wristband", "worn", "burn-wristband.png") + label("drop", "Set on counter", "tray") : sprite("burn-wristband.png", "tray")}
-    ${step === 1 ? label("faucet", "Faucet handle", "tap") : ""}
-    ${step === 2 ? label("pick", "Maya’s forearm", "arm") + label("drop", "Water stream", "water") : ""}
-    ${step === 4 ? label("pick", "Nonstick dressing", "supply", "burn-dressing.png") + label("drop", "Cooled burn", "patch") : ""}
+    ${step === 0 ? object("pick", "Loose wristband", "worn", "burn-wristband.png") + object("drop", "Set on counter", "tray") : sprite("burn-wristband.png", "tray")}
+    ${step === 1 ? object("faucet", "Faucet handle", "tap") : ""}
+    ${step === 2 ? object("pick", "Maya’s forearm", "arm") + object("drop", "Water stream", "water") : ""}
+    ${step === 4 ? object("pick", "Nonstick dressing", "supply", "burn-dressing.png") + object("drop", "Cooled burn", "patch") : ""}
     ${finished ? sprite("burn-dressing.png", "patch") : ""}
   </div>`;
 }
@@ -396,9 +397,8 @@ function burnWorkbench(run, task, button) {
     <input id="burn-temperature" type="range" min="0" max="6" step="1" value="${temperature}" aria-valuetext="${burnTemperatureLabels[temperature]}">
     <div class="burn-scale" aria-hidden="true"><span>Cold</span><strong>Cool</strong><span>Hot</span></div>
     ${button("confirm-temperature", "Use this setting")}` : "";
-  return `<div class="burn-instruction"><p class="scenario-step">Step ${run.step + 1} of 5</p><h1>${task}</h1></div>
-    ${burnScene(run.step, button, run.faucetOpen || run.step > 1)}
-    <div class="burn-controls"><p>${instructions[run.step]}</p>${controls}
+  return `${burnScene(run.step, run.faucetOpen || run.step > 1)}
+    <div class="burn-controls"><h1 class="burn-task"><span>Step ${run.step + 1} of 5</span> ${task}</h1><p>${instructions[run.step]}</p>${controls}
       ${run.step === 3 ? `<label for="burn-progress">Simulated cooling</label><progress id="burn-progress" max="${burnCoolingDuration}" value="${run.cooled || 0}"></progress>` : ""}
       <p id="scenario-status" role="status"></p>
     </div>`;
