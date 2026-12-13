@@ -41,7 +41,7 @@ const campusStart = { x: 3, y: 48.1 };
 
 // Coordinates are percentages of the wide campus illustration.
 const campus = [
-  { id: "classroom", label: "Classroom", x: 12.1, y: 50.5, zone: [3, 51.2, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "A banner, a hot craft tool, and a change of plans." },
+  { id: "classroom", label: "Classroom", x: 12.1, y: 50.5, zone: [3, 51.2, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "Two Spirit Week cases: a hot water burn and a small cut." },
   { id: "cafeteria", label: "Restaurant", x: 25.3, y: 45.9, zone: [10.3, 10.6, 34.4, 43.6], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
   { id: "gym", label: "Gym", x: 38.5, y: 47.8, zone: [32.8, 48.2, 62.6, 92.5], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
   { id: "field", label: "Athletic Field", x: 52.3, y: 43.1, zone: [33.5, 3.5, 64.8, 40.5], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
@@ -72,6 +72,13 @@ const characterOptions = [
   { id: 0, image: "varsity-jacket.png" }
 ];
 const schoolCases = GAME.schoolCases;
+for (const { id } of schoolCases) {
+  const scene = schoolScenario[id];
+  Object.assign(GAME.segments[id], { title: scene.title, label: scene.place, art: scene.art, mapPlace: scene.art });
+}
+Object.assign(schoolCases.find(({ id }) => id === "cafeteria"), { topic: "Hot water burn", requires: [] });
+Object.assign(schoolCases.find(({ id }) => id === "contact-burn"), { topic: "Small cut", requires: ["cafeteria"] });
+schoolCases.sort((a, b) => ["cafeteria", "contact-burn", "gym"].indexOf(a.id) - ["cafeteria", "contact-burn", "gym"].indexOf(b.id));
 const caseSegments = schoolCases.map(({ id }) => id);
 const badges = [
   ...schoolCases.map(({ id, badge }) => ({
@@ -114,7 +121,12 @@ try {
     state.completed = [...new Set(state.completed)].filter((id) => caseSegments.includes(id));
     state.earnedBadges = badges.filter((badge) =>
       badge.requires.every((id) => state.completed.includes(id))).map(({ id }) => id);
-    if (state.story?.seg === "classroom") state.story = null;
+    const savedCase = CASES[state.story?.seg] && state.story.scenario;
+    if (savedCase && savedCase.version !== CASE_VERSION) state.story.scenario = freshCaseRun(state.story.seg);   // older case saves restart the case
+    if (state.story?.seg === "classroom" || (schoolScenario[state.story?.seg] && !state.story.scenario)) {
+      state.story = null;
+      if (state.screen === "story") state.screen = "campus";
+    }
   }
 } catch {
   // The game remains playable when local storage is unavailable.
@@ -347,11 +359,12 @@ const segmentOf = (id) => GAME.segments[id];
 const runSeg = () => segmentOf(state.story.seg);
 const runNode = () => runSeg().nodes?.[state.story.node];
 const nextScheduled = () => GAME.schedule[state.day];
-const segmentForPlace = (placeId) => caseSegments.find((id) => segmentOf(id).mapPlace === placeId);
+const casesForPlace = (placeId) => caseSegments.filter((id) => segmentOf(id).mapPlace === placeId);
+const segmentForPlace = (placeId) => casesForPlace(placeId).find((id) => !caseComplete(id)) ?? casesForPlace(placeId)[0];
 const caseComplete = (id) => state.completed.includes(id);
 const caseUnlocked = (id) => schoolCases.find((entry) => entry.id === id)?.requires.every(caseComplete) ?? false;
 const canResume = (id) => state.story?.seg === id && !state.story.ended &&
-  Boolean(segmentOf(id)?.nodes?.[state.story.node]);
+  Boolean(state.story.scenario || segmentOf(id)?.nodes?.[state.story.node]);
 
 function caseStatus(id) {
   if (caseComplete(id)) return "Completed";
@@ -416,8 +429,9 @@ function speakerName(who) {
 function lineHtml(line) {
   if (line.who === "narrator") return `<p class="feed-line narrator${line.tone ? " " + line.tone : ""}">${escapeHtml(line.text)}</p>`;
   const isYou = line.who === "you";
+  const portrait = npcPortraits[line.who];
   return `<div class="feed-line${isYou ? " you" : ""}${line.tone ? " " + line.tone : ""}">
-    <span class="feed-speaker">${escapeHtml(speakerName(line.who))}${isYou ? ' <span class="voice-label">Inner voice</span>' : ""}</span>
+    <span class="feed-speaker">${portrait ? `<img class="feed-portrait" src="${asset(portrait)}" alt="">` : ""}${escapeHtml(speakerName(line.who))}${isYou ? ' <span class="voice-label">Inner voice</span>' : ""}</span>
     <span class="feed-text">${escapeHtml(line.text)}</span></div>`;
 }
 
@@ -434,6 +448,7 @@ function clueImageHtml(id, extraClass = "") {
 /* ---------- starting, moving, saving a checkpoint ---------- */
 
 function startSegment(id) {
+  if (schoolScenario[id]) return beginSchoolScenario(id);
   const seg = segmentOf(id);
   state.story = {
     seg: id, node: null, beat: 0, flags: {}, clues: [], memory: [], stickers: [],
@@ -912,7 +927,15 @@ function showNotebook() {
 
 function render(focusMain = false) {
   cancelWalk();
-  if (state.screen === "story" && state.story) app.innerHTML = storyView();
+  stopScenarioTimer();
+  scenarioPicked = false;
+  scenarioPointer?.ghost?.remove();
+  scenarioPointer = null;
+  if (state.screen === "story" && state.story?.scenario) {
+    app.innerHTML = scenarioView();
+    if (CASES[state.story.seg]) caseAfterRender();
+  }
+  else if (state.screen === "story" && state.story) app.innerHTML = storyView();
   else if (state.screen === "chapter-end") app.innerHTML = chapterEndView();
   else if (state.screen === "town" || state.screen === "campus") app.innerHTML = mapView(state.screen);
   else if (state.screen === "avatar") app.innerHTML = avatarView();
@@ -1087,9 +1110,16 @@ function visitPlace(id) {
       goTo("campus");
       return;
     }
-    const segId = segmentForPlace(id);
-    if (!segId) return showPreview(place);
-    openCase(segId);
+    const ids = casesForPlace(id).sort((a, b) => Number(b === "cafeteria") - Number(a === "cafeteria"));
+    if (!ids.length) return showPreview(place);
+    openDialog(`<div class="dialog-inner"><h2>${escapeHtml(place.label)}</h2>
+      <ul class="scenario-case-list">${ids.map((caseId) => {
+        const status = caseStatus(caseId);
+        return `<li><strong>${escapeHtml(segmentOf(caseId).title)}</strong><span>${status}</span>
+          ${status === "Locked" ? `<p>${escapeHtml(prerequisiteText(caseId))}</p>`
+            : `<button type="button" class="primary" data-case-entry="${caseId}">${canResume(caseId) ? "Resume case" : "Enter case"}</button>`}</li>`;
+      }).join("")}</ul></div>`, place.label + " cases");
+
   });
 }
 
@@ -1275,6 +1305,11 @@ app.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (button) {
     const d = button.dataset;
+    if (d.scenario) return scenarioAction(d.scenario);
+    if (d.caseEntry) {
+      document.querySelector("#game-dialog")?.close();
+      return openCase(d.caseEntry);
+    }
     if (d.action) actions[d.action]?.(button);
     if (d.place) visitPlace(d.place);
     if (d.avatar !== undefined) {
@@ -1339,6 +1374,15 @@ app.addEventListener("input", (event) => {
     document.querySelector("#account-email-error").hidden = true;
   }
   if (event.target.id === "character-name") event.target.setCustomValidity("");
+  if (event.target.id === "burn-temperature") {
+    state.story.scenario.temperature = Number(event.target.value);
+    showBurnTemperature(event.target.value);
+    persist();
+  }
+  if (event.target.id === "scenario-answer") {
+    state.story.scenario.draft = event.target.value;
+    persist();
+  }
   if (event.target.id === "explain-text") {
     state.story.explain.text = event.target.value;
     persist();
@@ -1348,7 +1392,10 @@ app.addEventListener("input", (event) => {
 
 app.addEventListener("submit", (event) => {
   const form = event.target;
-  if (form.id === "explain-form") {
+  if (form.id === "scenario-reply") {
+    event.preventDefault();
+    submitScenarioReply(form);
+  } else if (form.id === "explain-form") {
     event.preventDefault();
     if (state.story.explain.action && state.story.explain.clue) submitExplain();
   } else if (form.id === "account-form") {
@@ -1378,6 +1425,8 @@ app.addEventListener("submit", (event) => {
   }
 });
 
+wireScenarioControls();
+
 if (state.account) {
   if (!state.characterReady) state.screen = "avatar";
   else if (!(state.screen === "story" && state.story) && state.screen !== "campus") state.screen = "town";
@@ -1385,3 +1434,4 @@ if (state.account) {
 else state.screen = "title";
 persist();
 render();
+

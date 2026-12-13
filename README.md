@@ -4,12 +4,28 @@
 
 设计依据：`docs/GAME_DESIGN_v5.md`（以它为准）。早期设计：`docs/README-Game-Design.md`。
 
+## v6 更新（2026-12-13，已合并到 main）
+
+具体内容（每句台词、每个小游戏步骤、每张图）在 Google Doc《JUST MY LUCK! v6 修改方案》里：https://docs.google.com/document/d/1lr9ziQ979mkWFTMYP5VhmfJtncEAexLPJM6aINtUmak/edit 。第二个标签页“v6 实现与美术交接”是实现情况和给美术组的图片清单。打不开的话找 Kaya 开权限。
+
+**改了什么**
+- 三个 School case 重做，改用同一套“剧情 + 小游戏”引擎 `case-engine.js`。台词和规则在 `case-burn.js`、`case-cut.js`、`case-ankle.js`，改台词不用碰逻辑。
+- Hot Water Burn：Maya 被烫、Jamie 拿冰；选冰会定格并回到选择；玩家只解释一次；冲水 10 秒；冰蓝到红的温度条；用 `burn-forearm.png` 做伤处的发红、热气、水花动画。
+- Hand Cut：只有小伤口，没有 911。戴手套、看伤口、按压止血、冲洗、选创可贴、快问快答。
+- Ankle Injury：清场、问话观察、帮 Coach 组织 911 电话内容、毛巾固定、冰袋包毛巾、等救护车。
+- 意外瞬间用 SPLASH! / SNIP! / THUD.，人物按情绪显示表情。解锁顺序：Burn → Cut → Ankle。
+- 冷却时间按 Red Cross 写 5–20 分钟。
+
+**还需要做的**
+- 美术组：画表情立绘（35 张）和代码占位的图。清单、尺寸、文件名、现在用什么代替，都在 Doc 第二个标签页和 `docs/VISUAL_HANDOFF.md`。交图：PNG 放进 `assets/`，再把文件名加进 `case-engine.js` 顶部的 `ART_READY`，刷新就换上。网址加 `?art=1` 能看到还缺哪些表情图。
+- 所有急救内容上线前请有资质的急救老师审核。
+
 ## 2026-12-10 更新记录
 
 - **开场和选角**：换上河畔小镇封面和秋日校园庭院。标题、副标题和 Begin 同步淡入。点击 Begin 后，表单在原位出现，邮箱预填为 `player@example.com`，可自行修改。选中的透明角色立绘会轻轻悬浮，在同一页命名后进入小镇地图。
 - **小镇地图**：用玩家自定义的名字显示欢迎语，下一行提示 “Click anywhere to explore the town”。地图和侧栏的 Neighborhood 均改为 Cafeteria。
 - **Player Profile**：从右上角 Account 打开。档案展示当前目标、三段式 School 案例进度、案例所在地和解锁条件。支持恢复时显示 Resume Case，三个案例完成后显示 Review Notebook。角色更换、重开和退出放在 Settings。
-- **School 案例**：教室的 *The Last Paper Star* 改为热接触烧伤，食堂的 *Not on the Lunch Menu* 是热饮烫伤，体育馆的 *One More Point* 是疑似骨折。地图和档案共用解锁规则，三个案例各有独立的完成记录和 Notebook 条目。旧割伤条目保留在历史 Notebook。
+- **School 案例**（已被上面的 v6 取代）：教室的 *The Last Paper Star* 改为热接触烧伤，食堂的 *Not on the Lunch Menu* 是热饮烫伤，体育馆的 *One More Point* 是疑似骨折。地图和档案共用解锁规则，三个案例各有独立的完成记录和 Notebook 条目。旧割伤条目保留在历史 Notebook。
 - **结算和徽章**：结算页展示案例反馈、Notebook 条目和本次实际解锁的奖励或地点。新增四张独立徽章插画，分别对应 First Responder、Cool Under Pressure、Game Day Ready 和 School Day Complete。首次获得时播放盖章动效。重玩同一案例不会重复计数或发奖，刷新后可继续查看进度。
 - **验收**：在浏览器模拟 MacBook 和 iPad 横竖屏，核对了档案标题、关闭和主操作按钮。逻辑测试覆盖了 0/3 到 3/3、地图锁定、继续存档、重复完成和刷新恢复。
 
