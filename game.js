@@ -78,9 +78,7 @@ try {
     state.earnedBadges = badges.filter((badge) =>
       badge.requires.every((id) => state.completed.includes(id))).map(({ id }) => id);
     const savedBurn = state.story?.seg === "cafeteria" && state.story.scenario;
-    if (savedBurn?.phase === "practice" && savedBurn.burnVersion !== 2) {
-      Object.assign(savedBurn, { step: 0, elapsed: 0, cooled: 0, faucetOpen: false, temperature: 4, burnVersion: 2 });
-    }
+    if (savedBurn && savedBurn.version !== 3) state.story.scenario = freshBurnRun();   // older burn saves restart the case
     if (state.story?.seg === "classroom" || (schoolScenario[state.story?.seg] && !state.story.scenario)) {
       state.story = null;
       if (state.screen === "story") state.screen = "campus";
@@ -903,7 +901,7 @@ function render(focusMain = false) {
   scenarioPointer = null;
   if (state.screen === "story" && state.story?.scenario) {
     app.innerHTML = scenarioView();
-    if (state.story.seg === "cafeteria" && state.story.scenario.phase === "practice") startBurnCooling(state.story.scenario);
+    if (state.story.seg === "cafeteria") burnAfterRender();
   }
   else if (state.screen === "story" && state.story) app.innerHTML = storyView();
   else if (state.screen === "chapter-end") app.innerHTML = chapterEndView();

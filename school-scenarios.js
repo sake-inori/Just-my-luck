@@ -71,12 +71,14 @@ const schoolScenario = {
 function beginSchoolScenario(id) {
   scenarioPicked = false;
   stopScenarioTimer();
-  state.story = { seg: id, scenario: { phase: "intro", choice: null, answers: [], step: 0, elapsed: 0 }, ended: null };
+  state.story = { seg: id, scenario: id === "cafeteria" ? freshBurnRun()
+    : { phase: "intro", choice: null, answers: [], step: 0, elapsed: 0 }, ended: null };
   rememberLocation(schoolScenario[id].art);
   goTo("story");
 }
 
 function scenarioView() {
+  if (state.story.seg === "cafeteria") return burnStoryView();   // burn-story.js
   const { seg, scenario: run } = state.story;
   const scene = schoolScenario[seg];
   const [kind, task, tool, target] = scene.steps[run.step] || [];
