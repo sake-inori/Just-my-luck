@@ -15,7 +15,7 @@ const town = [
 ];
 
 const campus = [
-  { id: "classroom", label: "Classroom", x: 20, y: 35, zone: [8, 10, 32, 34], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "Two Spirit Week cases: a hot water burn and a severe cut." },
+  { id: "classroom", label: "Classroom", x: 20, y: 35, zone: [8, 10, 32, 34], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "Two Spirit Week cases: a hot water burn and a small cut." },
   { id: "school-library", label: "Library", x: 50, y: 34, zone: [37, 5, 63, 34], art: "library", title: "A Very Quiet Detour", time: "9:35 AM", detail: "Jamie needs supplies from the library." },
   { id: "lab", label: "Science Lab", x: 79, y: 34, zone: [67, 11, 91, 34], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
   { id: "cafeteria", label: "Cafeteria", x: 19, y: 59, zone: [5, 37, 31, 57], art: "cafeteria", title: "Lunch Break", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
@@ -39,8 +39,9 @@ for (const { id } of schoolCases) {
   const scene = schoolScenario[id];
   Object.assign(GAME.segments[id], { title: scene.title, label: scene.place, art: scene.art, mapPlace: scene.art });
 }
-schoolCases.find(({ id }) => id === "contact-burn").topic = "Life-threatening bleeding";
 Object.assign(schoolCases.find(({ id }) => id === "cafeteria"), { topic: "Hot water burn", requires: [] });
+Object.assign(schoolCases.find(({ id }) => id === "contact-burn"), { topic: "Small cut", requires: ["cafeteria"] });
+schoolCases.sort((a, b) => ["cafeteria", "contact-burn", "gym"].indexOf(a.id) - ["cafeteria", "contact-burn", "gym"].indexOf(b.id));
 const caseSegments = schoolCases.map(({ id }) => id);
 const badges = [
   ...schoolCases.map(({ id, badge }) => ({
@@ -77,8 +78,8 @@ try {
     state.completed = [...new Set(state.completed)].filter((id) => caseSegments.includes(id));
     state.earnedBadges = badges.filter((badge) =>
       badge.requires.every((id) => state.completed.includes(id))).map(({ id }) => id);
-    const savedBurn = state.story?.seg === "cafeteria" && state.story.scenario;
-    if (savedBurn && savedBurn.version !== 3) state.story.scenario = freshBurnRun();   // older burn saves restart the case
+    const savedCase = CASES[state.story?.seg] && state.story.scenario;
+    if (savedCase && savedCase.version !== CASE_VERSION) state.story.scenario = freshCaseRun(state.story.seg);   // older case saves restart the case
     if (state.story?.seg === "classroom" || (schoolScenario[state.story?.seg] && !state.story.scenario)) {
       state.story = null;
       if (state.screen === "story") state.screen = "campus";
@@ -901,7 +902,7 @@ function render(focusMain = false) {
   scenarioPointer = null;
   if (state.screen === "story" && state.story?.scenario) {
     app.innerHTML = scenarioView();
-    if (state.story.seg === "cafeteria") burnAfterRender();
+    if (CASES[state.story.seg]) caseAfterRender();
   }
   else if (state.screen === "story" && state.story) app.innerHTML = storyView();
   else if (state.screen === "chapter-end") app.innerHTML = chapterEndView();

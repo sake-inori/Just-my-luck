@@ -30,7 +30,7 @@ const schoolScenario = {
     source: "https://www.redcross.org/take-a-class/resources/learn-first-aid/burns"
   },
   "contact-burn": {
-    title: "Severe Cut", place: "Classroom", art: "classroom", speaker: "Jamie Chen", portrait: "jamie",
+    title: "Hand Cut", place: "Classroom", art: "classroom", speaker: "Jamie Chen", portrait: "jamie",
     intro: "Maya catches her forearm on a craft blade while trimming the Spirit Week display. Blood keeps flowing. The blade is on the table, away from her arm.",
     choices: ["Take Maya to the sink to rinse the cut.", "Press on the wound and have Jamie call 911."],
     reactions: ["Jamie looks toward the sink, then sees blood still flowing down Maya’s arm.", "Jamie grabs his phone and opens the first-aid kit."],
@@ -49,7 +49,7 @@ const schoolScenario = {
     source: "https://www.redcross.org/take-a-class/resources/learn-first-aid/bleeding-life-threatening-external"
   },
   gym: {
-    title: "Suspected Ankle Fracture", place: "Gym", art: "gym", speaker: "Leo Brooks", portrait: "leo",
+    title: "Ankle Injury", place: "Gym", art: "gym", speaker: "Leo Brooks", portrait: "leo",
     intro: "Leo lands awkwardly during basketball and sits where he fell. His ankle looks crooked and his toes feel numb. Coach Miller kneels nearby.",
     choices: ["Help Leo stand to see whether he can walk.", "Keep Leo still and have Coach Miller call 911."],
     reactions: ["Leo reaches for your hand, then pulls back as his ankle throbs.", "Coach Miller clears space around Leo and reaches for her phone."],
@@ -71,14 +71,14 @@ const schoolScenario = {
 function beginSchoolScenario(id) {
   scenarioPicked = false;
   stopScenarioTimer();
-  state.story = { seg: id, scenario: id === "cafeteria" ? freshBurnRun()
+  state.story = { seg: id, scenario: CASES[id] ? freshCaseRun(id)
     : { phase: "intro", choice: null, answers: [], step: 0, elapsed: 0 }, ended: null };
   rememberLocation(schoolScenario[id].art);
   goTo("story");
 }
 
 function scenarioView() {
-  if (state.story.seg === "cafeteria") return burnStoryView();   // burn-story.js
+  if (CASES[state.story.seg]) return caseView();   // case-engine.js
   const { seg, scenario: run } = state.story;
   const scene = schoolScenario[seg];
   const [kind, task, tool, target] = scene.steps[run.step] || [];
