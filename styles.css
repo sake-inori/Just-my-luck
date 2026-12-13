@@ -182,6 +182,21 @@ input::placeholder { color: #756d80; }
   background: var(--purple-light); color: var(--purple-dark); font-weight: 900; line-height: 1; font-size: 1rem;
 }
 .lit .pin-dot { background: var(--purple-dark); color: white; }
+.town .map-pin.lit {
+  background: #ffe093; border-color: #d59b36;
+  box-shadow: 0 0 0 2px #fff4b0, 0 0 16px #ffc65c, 0 3px 10px #1f1f3045;
+}
+.town .map-pin.locked .pin-dot { background: #e7e2ee; color: #534764; }
+.pin-lock { position: relative; width: 9px; height: 10px; }
+.pin-lock::before, .pin-lock::after { content: ""; position: absolute; }
+.pin-lock::before { inset: 0 2px 3px; border: 1.5px solid currentColor; border-radius: 4px 4px 0 0; }
+.pin-lock::after { inset: 4px 0 0; background: currentColor; border-radius: 1px; }
+.campus .map-stage { container-type: inline-size; }
+.campus-restaurant-label {
+  position: absolute; z-index: 1; inset: 38.9% auto auto 23.05%; width: 7.58%; height: 3.3%;
+  display: grid; place-items: center; background: linear-gradient(#ffe8cd, #ffe3c1);
+  color: #192741; font: 900 1.43cqw/1 var(--display); letter-spacing: -.025em; pointer-events: none;
+}
 .campus-scroll {
   position: relative; overflow-x: auto; overscroll-behavior-x: contain; border-radius: 17px;
 }

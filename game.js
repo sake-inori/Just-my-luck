@@ -14,13 +14,35 @@ const town = [
   { id: "town-library", label: "After-school club", x: 29, y: 74, zone: [15, 46, 40, 72], title: "Chapter 02: After School Plans", detail: "One More Thing Before Home. Club activities with classmates. Coming soon." }
 ];
 
+// Road centerlines in percentages of the Town illustration.
+const townStart = { x: 52.5, y: 51.7 };
+const townEntrances = {
+  school: { x: 32, y: 32.1 },
+  home: { x: 74.3, y: 29.6 },
+  diner: { x: 73.8, y: 65.8 },
+  "town-library": { x: 39, y: 57.8 }
+};
+const [plazaNorthwest, plazaSouthwest, plazaSoutheast, plazaNortheast] =
+  [[43.7, 40.1], [45, 50.6], [59.8, 50.6], [61.8, 39.7]].map(([x, y]) => ({ x, y }));
+const townRoads = [
+  [plazaNorthwest, [42, 43.9], [42.1, 46.4], [43.3, 48.7], plazaSouthwest,
+    [48.5, 51.7], townStart, [56.3, 51.6], plazaSoutheast, [62, 47.9], [63, 44.4], plazaNortheast],
+  [plazaNorthwest, [41.3, 37.8], [38.1, 35.1], [34.9, 33.7], townEntrances.school],
+  [plazaNortheast, [64.4, 35.3], [67.9, 33.2], [71.4, 31.6], townEntrances.home],
+  [plazaSoutheast, [61.9, 53.2], [64, 57.8], [67, 60.5], [69.2, 62.7], [71.5, 65.7], townEntrances.diner],
+  [plazaSouthwest, [42.8, 52.8], [40.8, 55.5], townEntrances["town-library"]]
+].flatMap((trail) => {
+  const points = trail.map((point) => Array.isArray(point) ? { x: point[0], y: point[1] } : point);
+  return points.slice(1).map((point, index) => [points[index], point]);
+});
+
 const campusMapVersion = 3;
 const campusStart = { x: 3, y: 48.1 };
 
 // Coordinates are percentages of the wide campus illustration.
 const campus = [
   { id: "classroom", label: "Classroom", x: 12.1, y: 50.5, zone: [3, 51.2, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "A banner, a hot craft tool, and a change of plans." },
-  { id: "cafeteria", label: "Cafeteria", x: 25.3, y: 45.9, zone: [10.3, 10.6, 34.4, 43.6], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
+  { id: "cafeteria", label: "Restaurant", x: 25.3, y: 45.9, zone: [10.3, 10.6, 34.4, 43.6], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
   { id: "gym", label: "Gym", x: 38.5, y: 47.8, zone: [32.8, 48.2, 62.6, 92.5], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
   { id: "field", label: "Athletic Field", x: 52.3, y: 43.1, zone: [33.5, 3.5, 64.8, 40.5], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
   { id: "lab", label: "Science Lab", x: 71.3, y: 46.8, zone: [65.7, 47.5, 93.8, 92.5], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
@@ -69,7 +91,7 @@ const freshProfile = () => ({
   visited: [],
   completed: [],
   campusMapVersion,
-  positions: { town: { x: 49, y: 62 }, campus: { ...campusStart } },
+  positions: { town: { ...townStart }, campus: { ...campusStart } },
   story: null,
   day: 0,          // index into GAME.schedule of the next segment
   memory: [],      // memory flags kept across the day
@@ -87,6 +109,7 @@ try {
       state.campusMapVersion = campusMapVersion;
       state.positions = { ...freshProfile().positions, ...stored.positions, campus: { ...campusStart } };
     }
+    state.positions.town = nearestTownRoad(state.positions.town ?? townStart).point;
     state.characterReady = stored.characterReady ?? Boolean(stored.names?.[stored.avatar]);
     state.completed = [...new Set(state.completed)].filter((id) => caseSegments.includes(id));
     state.earnedBadges = badges.filter((badge) =>
@@ -287,16 +310,18 @@ function mapView(kind) {
         <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
           <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
             <img class="map-art" src="${asset(`${kind}.jpg`)}" alt="" draggable="false">
+            ${inTown ? "" : '<span class="campus-restaurant-label" aria-hidden="true">Restaurant</span>'}
             <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
             ${places.map((place) => {
               const visit = !inTown && state.visited.includes(place.id);
               const caseId = inTown ? null : segmentForPlace(place.id);
               const done = caseId && caseComplete(caseId);
               const current = inTown ? place.id === "school" : caseId && (caseUnlocked(caseId) || done);
-              const marker = done ? "✓" : visit || current ? "✦" : "·";
-              return `<button class="map-pin${inTown ? "" : " campus-pin"}${current ? " lit" : ""}"
+              const locked = inTown && !current;
+              const marker = locked ? '<span class="pin-lock"></span>' : done ? "✓" : visit || current ? "✦" : "·";
+              return `<button class="map-pin${inTown ? "" : " campus-pin"}${current ? " lit" : ""}${locked ? " locked" : ""}"
                  style="--x:${place.x}%;--y:${place.y}%"
-                type="button" data-place="${place.id}" aria-label="${place.label}${inTown && !current ? ", coming soon" : caseId ? ", " + caseStatus(caseId) : visit ? ", explored" : ""}">
+                type="button" data-place="${place.id}" aria-label="${place.label}${locked ? ", locked, coming soon" : caseId ? ", " + caseStatus(caseId) : visit ? ", explored" : ""}">
                 ${inTown || marker !== "·" ? `<span class="pin-dot" aria-hidden="true">${marker}</span>` : ""}
                 ${inTown ? `<span class="pin-label">${place.label}</span>` : ""}
               </button>`;
@@ -926,6 +951,62 @@ function campusTrailY(x) {
   return from.y + (to.y - from.y) * (x - from.x) / (to.x - from.x);
 }
 
+function nearestTownRoad({ x, y }) {
+  let nearest = { distance: Infinity };
+  for (const edge of townRoads) {
+    const [from, to] = edge;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    // Weight x to match the 3:2 artwork instead of treating the map as a square.
+    const t = Math.max(0, Math.min(1, (2.25 * (x - from.x) * dx + (y - from.y) * dy) / (2.25 * dx * dx + dy * dy)));
+    const point = { x: from.x + t * dx, y: from.y + t * dy };
+    const distance = Math.hypot(1.5 * (x - point.x), y - point.y);
+    if (distance < nearest.distance) nearest = { edge, t, point, distance };
+  }
+  return nearest;
+}
+
+function townWalkRoute(from, to) {
+  const start = nearestTownRoad(from);
+  const finish = nearestTownRoad(to);
+  const neighbors = new Map();
+  for (const edge of townRoads) {
+    const stops = [start, finish].filter((stop) => stop.edge === edge).sort((a, b) => a.t - b.t);
+    const points = [edge[0], ...stops.map((stop) => stop.point), edge[1]];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      neighbors.set(a, [...(neighbors.get(a) ?? []), b]);
+      neighbors.set(b, [...(neighbors.get(b) ?? []), a]);
+    }
+  }
+  // The roads connect around the fountain without loops, so every stop has one route.
+  const queue = [start.point];
+  const previous = new Map([[start.point, null]]);
+  for (const point of queue) {
+    if (point === finish.point) break;
+    for (const next of neighbors.get(point)) {
+      if (previous.has(next)) continue;
+      previous.set(next, point);
+      queue.push(next);
+    }
+  }
+  const route = [];
+  for (let point = finish.point; point; point = previous.get(point)) route.push(point);
+  return route.reverse();
+}
+
+function townWalkPosition(legs, progress) {
+  for (const { from, to, distance } of legs) {
+    if (distance > 0 && progress < distance) {
+      const t = progress / distance;
+      return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+    }
+    progress -= distance;
+  }
+  return legs.at(-1).to;
+}
+
 function walkTo(x, y, onArrive) {
   const map = document.querySelector("#map-stage");
   if (!map) return;
@@ -936,11 +1017,17 @@ function walkTo(x, y, onArrive) {
   const mark = map.querySelector(".mini-anchor");
   const target = map.querySelector(".walk-target");
   const line = map.querySelector(".walk-line");
+  const roadRoute = kind === "town" ? townWalkRoute(position, { x, y }) : null;
+  const legs = roadRoute?.slice(1).map((to, i) => {
+    const from = roadRoute[i];
+    return { from, to, distance: Math.hypot((to.x - from.x) * map.clientWidth / 100, (to.y - from.y) * map.clientHeight / 100) };
+  });
+  if (roadRoute) ({ x, y } = roadRoute.at(-1));
   const deltaX = x - position.x;
   const deltaY = y - position.y;
   const dx = deltaX * map.clientWidth / 100;
   const dy = deltaY * map.clientHeight / 100;
-  const distance = Math.hypot(dx, dy);
+  const distance = legs ? legs.reduce((total, leg) => total + leg.distance, 0) : Math.hypot(dx, dy);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const duration = reducedMotion ? 0 : Math.min(1320, Math.max(180, distance * 2.7));
   target.style.left = x + "%";
@@ -950,7 +1037,7 @@ function walkTo(x, y, onArrive) {
   line.style.top = position.y + "%";
   line.style.width = distance + "px";
   line.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
-  line.classList.toggle("visible", !followTrail);
+  line.classList.toggle("visible", !roadRoute && !followTrail);
   mark.classList.toggle("leftward", deltaX < 0);
   mark.classList.add("walking");
   const startX = position.x;
@@ -960,10 +1047,16 @@ function walkTo(x, y, onArrive) {
   function frame(now) {
     const amount = duration ? Math.min((now - startTime) / duration, 1) : 1;
     const eased = amount * amount * (3 - 2 * amount);
-    position.x = startX + deltaX * eased;
-    position.y = followTrail
-      ? campusTrailY(position.x) + trailOffset * (1 - eased)
-      : startY + deltaY * eased;
+    if (legs) {
+      const next = townWalkPosition(legs, distance * eased);
+      if (next.x !== position.x) mark.classList.toggle("leftward", next.x < position.x);
+      Object.assign(position, next);
+    } else {
+      position.x = startX + deltaX * eased;
+      position.y = followTrail
+        ? campusTrailY(position.x) + trailOffset * (1 - eased)
+        : startY + deltaY * eased;
+    }
     mark.style.left = position.x + "%";
     mark.style.top = position.y + "%";
     if (kind === "campus") revealCampusPosition(map, position.x);
@@ -987,7 +1080,8 @@ function visitPlace(id) {
   const place = places.find((item) => item.id === id);
   if (!place) return;
   announce("Walking to " + place.label);
-  walkTo(place.x, place.y, () => {
+  const entrance = kind === "town" ? townEntrances[id] : place;
+  walkTo(entrance.x, entrance.y, () => {
     if (kind === "town") {
       if (id !== "school") return showPreview(place);
       goTo("campus");
