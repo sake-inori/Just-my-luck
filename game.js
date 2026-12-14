@@ -881,7 +881,7 @@ function storyView() {
           <section class="play-main">${body}</section>
         </div>
       </article>
-      <details class="care-sources"><summary>Care sources & demo limits</summary><p>Educational decision practice for U.S. grades 9–12. No diagnosis, certification or physical-skill assessment. Feedback is authored; no AI connection. Progress stays in this browser.</p><p><a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/burns" target="_blank" rel="noopener">American Red Cross: burns</a> · <a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/fractures" target="_blank" rel="noopener">American Red Cross: fractures</a> · <a href="https://www.mayoclinic.org/first-aid/first-aid-cuts/basics/art-20056711" target="_blank" rel="noopener">Mayo Clinic: cuts and scrapes</a> · <a href="https://www.cdc.gov/tetanus/hcp/clinical-guidance/index.html" target="_blank" rel="noopener">CDC: wound management and tetanus</a></p></details>
+      <details class="care-sources"><summary>Care sources & demo limits</summary><p>Educational decision practice for U.S. grades 9–12. No diagnosis, certification or physical-skill assessment. Feedback is authored; no AI connection. Progress stays in this browser.</p><p><a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/burns" target="_blank" rel="noopener">American Red Cross: burns</a> · <a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/fractures" target="_blank" rel="noopener">American Red Cross: fractures</a> · <a href="https://www.cdc.gov/tetanus/hcp/clinical-guidance/index.html" target="_blank" rel="noopener">CDC: wound management and tetanus</a></p></details>
     </main>`;
 }
 

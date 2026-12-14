@@ -520,3 +520,19 @@
 .case-result-badges .reward-card { flex:none; }
 .scenario-main .bh-result .case-result-board { align-self:center; }
 @media(max-width:760px) { .bh-practice .bh-field { width:min(100%,calc((100dvh - 112px)*.68)); } }
+
+/* Badge artwork sits directly on the wooden notice board. */
+.case-result-board .case-result-badges .reward-card {
+  position:relative; background:transparent; border:0; border-radius:0; padding:0; box-shadow:none;
+  animation:result-badge-only-in .65s ease-out 1s both;
+}
+.case-result-board .case-result-badges .reward-card:nth-child(2) { animation-delay:1.2s; }
+.case-result-board .case-result-badges .reward-card > div { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.case-result-board .case-result-badges .reward-art { width:clamp(3rem,8dvh,5rem); height:clamp(3rem,8dvh,5rem); background:none; border:0; object-fit:contain; filter:drop-shadow(0 3px 3px #70502b38); }
+@keyframes result-badge-only-in { from { opacity:0; } to { opacity:1; } }
+.ce-swab-reach { animation:cut-swab-reach 1s ease-in-out both; }
+.ce-cotton-swab { position:absolute; width:9%; height:62%; bottom:55%; left:32%; background:#f0dec0; border:1px solid #bfa889; border-radius:999px; transform:rotate(-34deg); transform-origin:bottom; box-shadow:0 1px 2px #473a3566; }
+.ce-cotton-swab i { position:absolute; width:190%; height:32%; top:-12%; left:-45%; border-radius:50%; background:#fffdef; border:1px solid #d2ccc1; box-shadow:inset 0 0 2px #d7d3c8; }
+@keyframes cut-swab-reach { 0% { opacity:0; transform:translate(28%,155%) rotate(-10deg); } 32% { opacity:1; transform:translate(0,0) rotate(-12deg); } 48% {opacity:1;transform:translate(-4%,-5%) rotate(-9deg);} 63% {opacity:1;transform:translate(4%,0) rotate(-13deg);} 100% {opacity:0;transform:translate(28%,155%) rotate(-10deg);} }
+.ce-practice-contact-burn .bh-item .cut-jelly-art { width:clamp(3.4rem,10dvh,5rem); height:clamp(3.4rem,10dvh,5rem); }
+@media(prefers-reduced-motion:reduce) { .case-result-board .case-result-badges .reward-card { animation:none!important; } .ce-swab-reach { display:none; } }

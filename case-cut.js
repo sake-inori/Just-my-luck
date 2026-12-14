@@ -177,9 +177,7 @@ registerCase({
     "Tell an adult. Get medical help if it won't stop bleeding with pressure, is deep or gaping, is on the face or a joint, or came from something dirty or rusty."
   ],
   sources: [
-    ["American Red Cross: Wounds", "https://www.redcross.org/take-a-class/resources/learn-first-aid/wounds"],
-    ["Mayo Clinic: Cuts and scrapes", "https://www.mayoclinic.org/first-aid/first-aid-cuts/basics/art-20056711"],
-    ["UC San Diego Health: Cuts and scrapes", "https://myhealth.ucsd.edu/3,83418"]
+    ["American Red Cross: Wounds", "https://www.redcross.org/take-a-class/resources/learn-first-aid/wounds"]
   ]
 });
 
@@ -201,6 +199,7 @@ function cutField(run) {
     ${p.step === 0 || (p.glovesAppliedAt && Date.now() - p.glovesAppliedAt < 850) ? `<div class="ce-hands-slot${run.picked === "gloves" ? " target" : ""}${p.gloved ? " ce-gloves-fade" : ""}" ${p.gloved ? 'aria-hidden="true"' : 'data-drop="hands" role="button" tabindex="0" aria-label="Your hands"'}>${CASE_ART.yourHands(p.gloved)}<span>${p.gloved ? "Gloves on" : "Your hands"}</span></div>` : ""}
     ${p.step === 2 && p.gauze > 0 ? `<div class="ce-pressure-glove${p.pressing ? " is-pressing" : ""}" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.gauzeAppliedAt && p.step === 2 && Date.now() - p.gauzeAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
+    ${p.ointmentAppliedAt && Date.now() - p.ointmentAppliedAt < 1100 ? `<div class="ce-bandage-reach ce-swab-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div><span class="ce-cotton-swab"><i></i></span></div>` : ""}
     ${p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.step === 2 && p.gauze > 0 ? `<div class="bh-timer"><span>Simulated pressure</span><strong class="ce-press-time">${Math.min(5, Math.floor(pct * 5))} min</strong></div>` : ""}
   </div>`;
@@ -222,7 +221,7 @@ function cutPanel(run) {
     <p class="bh-protip"><strong>Real-life tip</strong> Press steadily for at least 5 minutes without lifting to check.</p>`;
   if (p.step === 3) return p.rinsing ? `<h2>Rinsing…</h2><progress class="ce-rinse-bar" max="${CUT_RINSE_SECONDS}" value="${p.rinse}"></progress>`
     : "<h2>Rinse it with clean water</h2><p>The bleeding stopped. Pick what to clean the cut with and drop it on the cut.</p>";
-  if (p.step === 4) return "<h2>Choose a wound-care product</h2><p>The small cut is clean. Choose a thin layer of plain petroleum jelly to keep it moist, or skip the ointment. Avoid irritating products.</p>" + ceButton("skip-ointment", "Skip ointment", "secondary");
+  if (p.step === 4) return "<h2>Choose a wound-care product</h2><p>The small cut is clean. Drag plain petroleum jelly with the clean cotton swab onto the cut to apply a thin layer, or skip the ointment.</p>" + ceButton("skip-ointment", "Skip ointment", "secondary");
   if (!p.bandage) return "<h2>Cover it with the right size</h2><p>Pick a bandage that covers the whole cut.</p>";
   return "<h2>Bandage applied</h2><p>Nice work! The cut is clean and covered.</p>";
 }
@@ -232,11 +231,11 @@ function cutTray(run) {
   const items = p.step === 0 ? [["gloves", "Gloves"], ["gauze", "Gauze pad"], ["sanitizer", "Hand sanitizer"], ["tissue", "Tissue"]]
     : p.step === 2 && !p.gauze ? [["gauze", "Gauze pad"]]
     : p.step === 3 && !p.rinsing ? [["water", "Clean running water"], ["alcohol", "Alcohol wipe"], ["sanitizer", "Hand sanitizer"]]
-    : p.step === 4 ? [["petroleum", "Plain petroleum jelly"], ["alcohol", "Alcohol wipe"], ["sanitizer", "Hand sanitizer"]]
+    : p.step === 4 ? [["petroleum", "Petroleum jelly + cotton swab"], ["alcohol", "Alcohol wipe"], ["sanitizer", "Hand sanitizer"]]
     : p.step === 5 && !p.bandage ? [["bandage-s", "Small"], ["bandage-m", "Medium"], ["bandage-l", "Large"]] : [];
   if (!items.length) return "";
   return `<div class="bh-tray" aria-label="First-aid kit">${items.map(([id, label]) =>
-    `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${id === "petroleum" ? `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="20" width="40" height="36" rx="9" fill="#fbf5e8" stroke="#8f785e" stroke-width="2"/><rect x="10" y="12" width="44" height="12" rx="4" fill="#78a9ca" stroke="#477799" stroke-width="2"/><rect x="17" y="32" width="30" height="16" rx="3" fill="#bcdcef"/><text x="32" y="42" font-size="8" text-anchor="middle" fill="#355a76">JELLY</text></svg>` : CASE_ART["item-" + id]()}<span>${label}</span></button>`).join("")}</div>`;
+    `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${id === "petroleum" ? `<img class="ce-ph cut-jelly-art" src="${asset("cut-item-petroleum-jelly.png")}" alt="" draggable="false">` : CASE_ART["item-" + id]()}<span>${label}</span></button>`).join("")}</div>`;
 }
 
 function cutAction(run, action) {
@@ -291,7 +290,7 @@ function cutDrop(run, id, target) {
     return caseWarn(run, "sting", "Jamie: “That stings!” Alcohol and sanitizer irritate an open cut. Use clean running water.");
   }
   if (p.step === 4) {
-    if (id === "petroleum") { p.ointment = true; p.step = 5; caseNote(run, "A thin layer of plain petroleum jelly is enough. Now cover the cut.", "good"); return; }
+    if (id === "petroleum") { p.ointment = true; p.ointmentAppliedAt = Date.now(); p.step = 5; caseNote(run, "A thin layer applied with a clean cotton swab. Now cover the cut.", "good"); return; }
     p.ointmentMiss = (p.ointmentMiss || 0) + 1; return caseNote(run, "Alcohol and sanitizer may irritate the wound. Choose plain petroleum jelly or skip ointment.", "warn");
   }
   if (p.step === 5 && !p.bandage) {
