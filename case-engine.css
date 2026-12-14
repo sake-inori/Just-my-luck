@@ -724,3 +724,11 @@
 .ce-practice-contact-burn .ce-hands-slot { bottom:0; padding:0; gap:0; }
 .ce-practice-contact-burn .ce-hands-slot .ce-ph { display:block; margin:0; object-position:center bottom; }
 .ce-practice-contact-burn .ce-hands-slot > span { position:absolute; top:0; left:50%; transform:translate(-50%,-100%); white-space:nowrap; }
+
+/* Larger dialogue text; progression button remains at the lower right. */
+.scenario-main .bh-stage:not(.bh-result) .bh-dialogue .scenario-direction,
+.scenario-main .bh-stage:not(.bh-result) .bh-dialogue .scenario-player { font-size:clamp(1.15rem,2.65dvh,1.55rem); line-height:1.45; }
+.scenario-main .bh-stage:not(.bh-result) .bh-dialogue .scenario-spoken { font-size:clamp(1.3rem,3.15dvh,1.85rem); line-height:1.4; }
+.scenario-main .bh-stage:not(.bh-result) .bh-dialogue .scenario-speaker { font-size:clamp(1rem,2.1dvh,1.2rem); }
+.scenario-main .bh-stage:not(.bh-result) .bh-dialogue .scenario-actions:has(#ce-next) { width:100%; align-items:center; }
+.scenario-main .bh-stage:not(.bh-result) .bh-dialogue .scenario-actions > #ce-next { order:2; margin-inline-start:auto; }

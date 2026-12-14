@@ -135,11 +135,11 @@ function ankleField(run) {
   }
   return `<div class="ce-ankle-field ankle-close-scene ${p.step === 1 ? "ankle-zoom-inspect" : ""}">
     <div class="ce-leg ankle-treatment-leg">
-      ${CASE_ART.leg(p)}
+      ${p.step >= 4 && p.towels.left && p.towels.right ? `<img class="ce-ph ankle-supported-art" src="${asset("ankle-leo-leg-supported.png")}" alt="Leo’s ankle supported by two towels">` : CASE_ART.leg(p)}
       ${p.step === 1 ? Object.entries(ANKLE_INSPECTION).map(([id,c]) => `<button class="ankle-clue-point${p.inspectClues.includes(id) ? " explored" : ""}" type="button" style="--clue-x:${c.x}%;--clue-y:${c.y}%" data-ce="inspect-${id}" aria-label="Inspect ${c.label}">${p.inspectClues.includes(id) ? "✓" : "+"}<span>${c.label}</span></button>`).join("") : ""}
       ${p.step === 3 && !(p.towels.left && p.towels.right) ? `<span class="ce-drop-slot ce-slot-left${p.towels.left ? " filled" : ""}" data-drop="left" role="button" tabindex="0" aria-label="Support above the ankle"></span><span class="ce-drop-slot ce-slot-right${p.towels.right ? " filled" : ""}" data-drop="right" role="button" tabindex="0" aria-label="Support below the ankle"></span>` : ""}
-      ${p.towels.left ? `<span class="ce-towel-on left ankle-unfolded-on"><img src="${asset("ankle-item-unfolded-towel.png")}" alt="Unfolded towel alongside the ankle"></span>` : ""}
-      ${p.towels.right ? `<span class="ce-towel-on right ankle-unfolded-on"><img src="${asset("ankle-item-unfolded-towel.png")}" alt="Unfolded towel alongside the ankle"></span>` : ""}
+      ${p.step === 3 && p.towels.left ? `<span class="ce-towel-on left ankle-unfolded-on"><img src="${asset("ankle-item-unfolded-towel.png")}" alt="Unfolded towel alongside the ankle"></span>` : ""}
+      ${p.step === 3 && p.towels.right ? `<span class="ce-towel-on right ankle-unfolded-on"><img src="${asset("ankle-item-unfolded-towel.png")}" alt="Unfolded towel alongside the ankle"></span>` : ""}
       ${p.step === 4 && !p.packOn ? `<span class="ce-drop-slot ce-slot-ankle" data-drop="ankle" role="button" tabindex="0" aria-label="Place wrapped cold pack over injured area"></span>` : ""}
       ${p.packOn ? `<span class="ce-pack-on">${CASE_ART["item-wrapped"]()}</span>` : ""}
     </div>
@@ -178,7 +178,7 @@ function ankleDrop(run, id, target) {
   if (p.step === 3 && ["towel-a","towel-b"].includes(id) && !p.usedTowels.includes(id)) {
     if (!["left","right"].includes(target) || p.towels[target]) return caseNote(run,"Place a towel beside the ankle, in an empty highlighted area.");
     p.towels[target] = true; p.usedTowels.push(id);
-    if (p.towels.left && p.towels.right) { p.pending = .75; caseNote(run,"Both towels are in place. The ankle has not moved.","good"); }
+    if (p.towels.left && p.towels.right) { p.pending = 1.05; caseNote(run,"Both towels are in place. The ankle has not moved.","good"); }
     else caseNote(run,"Good. Place the other towel on the opposite side.","good");
     return;
   }
