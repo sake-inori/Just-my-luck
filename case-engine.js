@@ -214,13 +214,14 @@ function caseStage(def, line, inner, { npc, extraClass = "" } = {}) {
   const youMood = line?.all || (speaking === "you" ? line.mood : null);
   const npcMood = line?.all || (speaking === right ? line.mood : null);
   const fx = line?.fx ? ` bh-fx-${line.fx}` : "";
+  const burnSplash = def.id === "cafeteria" && line?.burst === "SPLASH!" && line?.scene === "burn-accident.jpg";
   return `${header('<button class="crumb" data-action="leave-story">Campus map</button>')}
   <main id="main" class="scenario-main" tabindex="-1">
-    <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg)}')">
+    <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""}${burnSplash ? " ce-burn-splash" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>${def.title}</h1></div>
       ${line?.burst ? `<div class="bh-burst" aria-hidden="true"><span>${line.burst}</span></div>` : ""}
-      ${actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
-      ${actorHtml("npc", right, npcMood, speaking === right || Boolean(line?.all))}
+      ${burnSplash ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
+      ${burnSplash ? "" : actorHtml("npc", right, npcMood, speaking === right || Boolean(line?.all))}
       ${line?.closeup ? `<figure class="ce-closeup">${closeupArt(line.closeup)}</figure>` : ""}
       <section class="scenario-dialogue bh-dialogue" aria-live="polite">${inner}</section>
     </article>

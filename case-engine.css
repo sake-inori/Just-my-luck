@@ -312,3 +312,19 @@
 .ce-band-hit { position: absolute; left: 60%; top: 10%; width: 12%; height: 80%; border-radius: 1rem; cursor: pointer; }
 .ce-band-hit.hint { box-shadow: 0 0 0 3px #ffd25e, 0 0 18px 4px #ffd25e99; animation: bh-pulse 1.4s ease-in-out infinite; }
 .ce-leo-sitting { left: 1%; right: auto; height: 62%; }
+
+/* The burn accident illustration already contains the cast. Reveal the
+   narrative only after the impact lettering and flash finish. */
+.ce-burn-splash .bh-burst span {
+  animation: bh-burst .6s cubic-bezier(.3,1.6,.5,1) both, ce-burn-splash-exit .3s ease-in .8s forwards;
+}
+@keyframes ce-burn-splash-exit { from { opacity:1; } to { opacity:0; visibility:hidden; } }
+.ce-burn-splash .bh-dialogue { animation: ce-burn-dialogue-in .45s ease-out 1.1s both; }
+@keyframes ce-burn-dialogue-in {
+  from { opacity:0; transform:translateY(10px); visibility:hidden; }
+  to { opacity:1; transform:translateY(0); visibility:visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ce-burn-splash .bh-burst span { animation:none!important; opacity:1; }
+  .ce-burn-splash .bh-dialogue { animation:none!important; opacity:1; visibility:visible; }
+}

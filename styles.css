@@ -976,64 +976,25 @@ dialog.account-drawer {
 }
 
 
-/* The Campus map uses the same immersive foreground treatment as Town.
-   Its wide 2:1 artwork stays undistorted and can pan horizontally. */
-#app:has(> .map-screen.campus) {
-  position: relative; display: block; width: 100%; height: 100dvh;
-  overflow: hidden; isolation: isolate;
-}
+
+/* Opaque navigation bars; the campus returns to a framed, wide map. */
+#app:has(> .map-screen.town) > .app-header,
 #app:has(> .map-screen.campus) > .app-header {
-  position: absolute; z-index: 12; top: 0; left: 0; right: 0;
-  min-height: 64px; padding: 10px clamp(14px, 3vw, 36px);
-  background: linear-gradient(180deg, #fffdf7f2, #fffdf7b0 78%, #fffdf700);
-  border: 0; pointer-events: none;
+  background: #fffdf7; border-bottom: 1px solid var(--rule);
+  backdrop-filter: none;
 }
-#app:has(> .map-screen.campus) > .app-header button { pointer-events: auto; }
+#app:has(> .map-screen.town) > .app-header { pointer-events: auto; }
+#app:has(> .map-screen.campus) {
+  display: flex; flex-direction: column; height: auto; min-height: 100dvh; overflow: visible;
+}
 .map-screen.campus.shell {
-  position: relative; display: block; width: 100%; height: 100%; margin: 0; padding: 0;
+  display: block; width: calc(100% - clamp(16px, 2vw, 32px)); max-width: none;
+  margin-inline: auto; padding-block: 8px 14px;
 }
-.map-screen.campus .map-main {
-  position: absolute; inset: 0; display: block; padding: 0;
-  border: 0; border-radius: 0; background: none; box-shadow: none;
-}
-.map-screen.campus .map-viewport {
-  position: absolute; inset: 0; display: block;
-  overflow: auto; overscroll-behavior: contain; border-radius: 0; container-type: normal;
-  scrollbar-width: none;
-}
-.map-screen.campus .map-viewport::-webkit-scrollbar { display: none; }
+.map-screen.campus .map-heading { margin-bottom: 8px; }
+.map-screen.campus .map-main { display: block; }
+.map-screen.campus .map-viewport { display: block; overflow-x: auto; container-type: normal; }
 .map-screen.campus .map-stage {
-  position: relative; width: max(100vw, 200dvh); height: max(100dvh, 50vw);
-  min-width: 0; max-width: none; aspect-ratio: 2 / 1; border-radius: 0;
-}
-.map-screen.campus .map-heading {
-  position: absolute; z-index: 9; top: clamp(70px, 9dvh, 88px);
-  left: clamp(14px, 3vw, 36px); right: clamp(14px, 3vw, 36px);
-  margin: 0; align-items: start; pointer-events: none;
-}
-.map-screen.campus .map-heading .section-title {
-  max-width: min(100%, 35rem); padding: .65rem 1rem .75rem;
-  background: #fffdf4de; border: 1px solid #fffdf4; border-radius: 16px;
-  box-shadow: 0 5px 22px #29223728; backdrop-filter: blur(9px);
-}
-.map-screen.campus .map-heading .section-title h1 {
-  margin: .16rem 0 .3rem; font-size: clamp(1.5rem, 3.5dvh, 2.5rem);
-}
-.map-screen.campus .map-heading .section-title p:last-child { font-size: clamp(.76rem, 1.05vw, .92rem); }
-.map-screen.campus .map-heading > button { pointer-events: auto; background: #fffdf4e8; border-radius: 999px; box-shadow: 0 5px 22px #29223728; }
-.map-screen.campus .map-controls {
-  position: absolute; z-index: 10; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
-  transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px);
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-  gap: .55rem 1.25rem; padding: .7rem 1.15rem; background: #fffdf4e8;
-  color: var(--ink); border: 1px solid #fffdf7; border-radius: 999px;
-  box-shadow: 0 5px 25px #21163440; backdrop-filter: blur(10px);
-  pointer-events: none; font-size: clamp(.8rem, 1.2vw, 1rem);
-}
-.map-screen.campus .key-help { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap; }
-.map-screen.campus .key-help kbd { min-width: 22px; height: 24px; font-size: .9rem; }
-@media (max-width: 600px) {
-  .map-screen.campus .map-heading .section-title { max-width: 70%; }
-  .map-screen.campus .map-heading > button { min-height: 38px; }
-  .map-screen.campus .map-controls { border-radius: 18px; line-height: 1.2; }
+  width: min(100%, max(680px, calc(200dvh - 200px))); min-width: 680px;
+  height: auto; aspect-ratio: 2 / 1; margin-inline: auto; border-radius: 17px;
 }
