@@ -449,14 +449,18 @@ function caseDoneView(def, run) {
       <div class="scenario-heading"><p>${def.place}</p><h1>Case complete</h1></div>
       ${actorHtml("you", "you", "relieved", false)}
       ${actorHtml("npc", closing[0].who, closing[0].mood, true)}
-      <section class="scenario-dialogue bh-dialogue">
-        <p class="bh-stars" aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</p>
-        ${closing.map(caseLineHtml).join("")}
-        <p>${run.mistakes === 0 ? "No warnings in the practice." : `${run.mistakes} warning${run.mistakes > 1 ? "s" : ""} in the practice.`} ${extra}</p>
-        <h2>Remember</h2><ul class="bh-takeaway">${def.takeaway.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
-        ${ended.newBadges?.length ? `<div class="scenario-badges">${ended.newBadges.map((b) => badgeCard(badges.find((x) => x.id === b) || b)).join("")}</div>` : ""}
-        <div class="scenario-actions">${ceButton("exit", "Return to campus map")}${ceButton("replay", "Replay case", "secondary")}</div>
-        <p class="scenario-hint">${def.sources.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener">${label}</a>`).join(" · ")}</p>
+      <section class="scenario-dialogue bh-dialogue case-result-board" aria-label="Case results">
+        <div class="case-result-rewards">
+          <p class="bh-stars" aria-label="${stars} of 3 stars">${Array.from({length:3}, (_, i) => `<span class="case-result-star ${i < stars ? "is-earned" : "is-unearned"}" style="--star-index:${i}" aria-hidden="true">${i < stars ? "★" : "☆"}</span>`).join("")}</p>
+          ${ended.newBadges?.length ? `<ul class="scenario-badges case-result-badges" aria-label="New badges">${ended.newBadges.map((b) => badgeCard(badges.find((x) => x.id === b) || b)).join("")}</ul>` : ""}
+        </div>
+        <div class="case-result-content" tabindex="0" aria-label="Case summary and first-aid reminders">
+          ${closing.map(caseLineHtml).join("")}
+          <p>${run.mistakes === 0 ? "No warnings in the practice." : `${run.mistakes} warning${run.mistakes > 1 ? "s" : ""} in the practice.`} ${extra}</p>
+          <h2>Remember</h2><ul class="bh-takeaway">${def.takeaway.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
+          <p class="scenario-hint">${def.sources.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener">${label}</a>`).join(" · ")}</p>
+        </div>
+        <div class="scenario-actions case-result-actions">${ceButton("exit", "Return to campus map")}${ceButton("replay", "Replay case", "secondary")}</div>
       </section>
     </article>
   </main>`;
