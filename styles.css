@@ -965,3 +965,12 @@ dialog.account-drawer {
   .character-scene .character-form:not([hidden]) { gap: .35rem; }
   .character-scene .character-form input, .character-scene .character-form .primary { min-height: 52px; padding-block: 8px; }
 }
+
+
+/* Show more of the upper town artwork on wide displays while retaining
+   the same precise coordinate system for the map pins and walking route. */
+@media (min-aspect-ratio: 3/2) {
+  .map-screen.town .map-stage {
+    transform: translate(-50%, calc(-50% + clamp(0px, calc(16.6667vw - 25dvh), 48px)));
+  }
+}

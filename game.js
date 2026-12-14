@@ -321,7 +321,7 @@ function mapView(kind) {
       <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
         <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
           <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
-            <img class="map-art" src="${asset(`${kind}.jpg`)}" alt="" draggable="false">
+            <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : `${kind}.jpg`)}" alt="" draggable="false">
             ${inTown ? "" : '<span class="campus-restaurant-label" aria-hidden="true">Restaurant</span>'}
             <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
             ${places.map((place) => {
