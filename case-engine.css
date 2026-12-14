@@ -557,13 +557,6 @@
 .case-result-content { font-size:clamp(.95rem,2.05dvh,1.15rem); line-height:1.35; }
 .case-result-content .scenario-spoken { font-size:clamp(1.05rem,2.45dvh,1.5rem); }
 .case-result-content .bh-takeaway { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:2rem; row-gap:.2rem; }
-.case-back, .case-practice-heading .case-back {
-  border:6px solid transparent; border-image:url("assets/case-result-wood-board.jpg") 9% 6% fill stretch; border-radius:0;
-  background:#fff4dc; color:#563a24; min-height:42px; padding:.25rem .8rem;
-  box-shadow:0 3px 7px #3b241f30; font-weight:850;
-}
-.case-back:hover { background:#ffedc5; box-shadow:0 5px 9px #3b241f45; transform:translateY(-1px); }
-.case-back:active { transform:scale(.97); }
 @media(min-width:761px) {
   .bh-practice .bh-play { container-type:size; grid-template-columns:minmax(0,1fr) minmax(290px,34%); gap:clamp(8px,1.2vw,16px); align-items:center; }
   .bh-practice .bh-field { width:min(100%,160cqh); max-height:100%; }
@@ -584,3 +577,7 @@
 }
 @media(min-width:1250px) { .bh-practice .bh-play { grid-template-columns:minmax(0,1fr) minmax(350px,32%); } }
 @media(max-width:760px) { .case-result-content .bh-takeaway { grid-template-columns:1fr; } .scenario-main .bh-stage:not(.bh-result) .bh-dialogue { width:100%; } }
+
+/* Edge-to-edge results backdrop; no white outer gutter around the stage. */
+.scenario-main:has(> .bh-result) { padding:0; background:transparent; }
+.scenario-main > .bh-result { border:0; border-radius:0; width:100%; margin:0; }
