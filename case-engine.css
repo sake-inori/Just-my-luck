@@ -744,3 +744,11 @@
   left:50%; top:50%; width:86%; transform:translate(-50%,-50%); animation:none;
 }
 .ankle-zoom-inspect .ankle-treatment-leg { animation:none; }
+
+/* Shared ankle-style point-and-click inspection for the Hand Cut scene. */
+.ce-cut-field:has(.cut-inspect-closeup) { background:transparent; }
+.cut-inspect-target { left:31.7%; top:63%; width:23%; }
+.cut-inspect-closeup { position:absolute; top:50%; left:50%; width:min(65%,86cqh); aspect-ratio:1; transform:translate(-50%,-50%); z-index:4; }
+.cut-inspect-closeup > img,.cut-inspect-closeup > svg { display:block; width:100%; height:100%; object-fit:contain; }
+.cut-clue-popup { max-width:38%; z-index:6; }
+@media(max-width:760px) { .cut-inspect-closeup { width:min(68%,37dvh); } .cut-clue-popup { max-width:42%; } }

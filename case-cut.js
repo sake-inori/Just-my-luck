@@ -29,9 +29,9 @@ const CUT_EVENTS = [
     ] }
 ];
 const CUT_CLUES = {
-  size: { label: "Size", text: "Short and shallow, about as long as a fingernail." },
-  flow: { label: "Bleeding", text: "Oozing slowly. Not spurting." },
-  edge: { label: "Edges", text: "The edges stay together." }
+  size: { label: "Size", x:36, y:27, text: "Short and shallow, about as long as a fingernail." },
+  flow: { label: "Bleeding", x:53, y:73, text: "Oozing slowly. Not spurting." },
+  edge: { label: "Edges", x:46, y:50, text: "The edges stay together." }
 };
 
 
@@ -185,17 +185,18 @@ function cutField(run) {
   const p = run.p;
   const pct = p.pressed / CUT_PRESS_SECONDS;
   return `<div class="ce-cut-field" style="--bleed:${p.bleed.toFixed(2)};--soak:${p.soak.toFixed(2)}">
-    ${p.step > 0 ? `<div class="ce-hand${p.glovesAppliedAt && Date.now() - p.glovesAppliedAt < 1250 ? " ce-injury-reveal" : ""}${p.step === 2 || p.step === 3 || p.step === 4 || p.step === 5 ? " droppable" : ""}" ${p.step !== 1 && !p.bandage ? 'data-drop="cut" role="button" tabindex="0" aria-label="Jamie\'s cut"' : ""}>
+    ${p.step > 0 && !(p.step === 1 && p.zoom) ? `<div class="ce-hand${p.glovesAppliedAt && Date.now() - p.glovesAppliedAt < 1250 ? " ce-injury-reveal" : ""}${p.step === 2 || p.step === 3 || p.step === 4 || p.step === 5 ? " droppable" : ""}" ${p.step !== 1 && !p.bandage ? 'data-drop="cut" role="button" tabindex="0" aria-label="Jamie\'s cut"' : ""}>
       ${CASE_ART.hand(p)}
       ${p.step <= 2 && p.bleed > 0.05 ? '<span class="ce-drips" aria-hidden="true"><i></i><i></i><i></i></span>' : ""}
       ${p.gauze > 0 && p.step === 2 ? `<span class="ce-gauze${p.pressing ? " pressing" : ""}${p.gauze > 1 ? " doubled" : ""}${p.gauzeAppliedAt && Date.now() - p.gauzeAppliedAt < 900 ? " ce-gauze-reveal" : ""}" data-press role="button" tabindex="0"
           aria-label="Gauze on the cut: press and hold to apply pressure">${CASE_ART.gauzePad()}<span class="ce-press-ring bh-ring" style="--p:${pct.toFixed(3)}"></span></span>` : ""}
       ${p.step === 3 && p.rinsing ? '<span class="ce-rinse-stream" aria-hidden="true"></span>' : ""}
       ${p.bandage ? `<span class="ce-bandage-on${p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900 ? " ce-bandage-reveal" : ""}">${CASE_ART["item-bandage-m"]()}</span>` : ""}
-      ${p.step === 1 && !p.zoom ? '<button type="button" class="ce-magnify" data-ce="inspect" aria-label="Look closely at the cut">🔍</button>' : ""}
+      ${p.step === 1 && !p.zoom ? '<button type="button" class="ankle-inspect-target cut-inspect-target" data-ce="inspect" aria-label="Look closely at the cut"><span>Inspect</span></button>' : ""}
     </div>` : ""}
-    ${p.step === 1 && p.zoom ? `<div class="ce-zoom" role="group" aria-label="Close-up of the cut">${CASE_ART.cutZoom()}
-      ${Object.entries(CUT_CLUES).map(([id, c]) => `<button type="button" class="ce-clue ce-clue-${id}${p.clues.includes(id) ? " found" : ""}" data-ce="clue-${id}" aria-label="Check ${c.label}">${p.clues.includes(id) ? "✓" : "?"}</button>`).join("")}</div>` : ""}
+    ${p.step === 1 && p.zoom ? `<div class="cut-inspect-closeup" role="group" aria-label="Close-up of the cut">${CASE_ART.cutZoom()}
+      ${Object.entries(CUT_CLUES).map(([id,c]) => `<button class="ankle-clue-point${p.clues.includes(id) ? " explored" : ""}" type="button" style="--clue-x:${c.x}%;--clue-y:${c.y}%" data-ce="clue-${id}" aria-label="Inspect ${c.label}">${p.clues.includes(id) ? "✓" : "+"}<span>${c.label}</span></button>`).join("")}</div>
+      ${p.lastClue && CUT_CLUES[p.lastClue] ? `<div class="ankle-clue-popup cut-clue-popup" role="status"><strong>${CUT_CLUES[p.lastClue].label}</strong><p>${CUT_CLUES[p.lastClue].text}</p></div>` : ""}` : ""}
     ${p.step === 0 || (p.glovesAppliedAt && Date.now() - p.glovesAppliedAt < 850) ? `<div class="ce-hands-slot${run.picked === "gloves" ? " target" : ""}${p.gloved ? " ce-gloves-fade" : ""}" ${p.gloved ? 'aria-hidden="true"' : 'data-drop="hands" role="button" tabindex="0" aria-label="Your hands"'}>${CASE_ART.yourHands(p.gloved)}<span>${p.gloved ? "Gloves on" : "Your hands"}</span></div>` : ""}
     ${p.step === 2 && p.gauze > 0 ? `<div class="ce-pressure-glove${p.pressing ? " is-pressing" : ""}" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.gauzeAppliedAt && p.step === 2 && Date.now() - p.gauzeAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
@@ -211,7 +212,7 @@ function cutPanel(run) {
   if (p.step === 0) return "<h2>Put on gloves</h2><p>Drag the gloves from the kit onto your hands. Or select them, then select your hands.</p>";
   if (p.step === 1) {
     const found = p.clues.map((id) => `<li><strong>${CUT_CLUES[id].label}:</strong> ${CUT_CLUES[id].text}</li>`).join("");
-    return `<h2>Look at the cut</h2><p>${p.zoom ? "Check all three things in the close-up." : "Click the magnifier on Jamie's hand."}</p>
+    return `<h2>Look at the cut</h2><p>${p.zoom ? `Click the three highlighted areas to observe the cut. (${p.clues.length}/3)` : "Click the highlighted cut on Jamie’s hand to inspect it."}</p>
       ${found ? `<ul class="ce-clues">${found}</ul>` : ""}
       ${p.clues.length === 3 ? `<p><strong>How serious is it?</strong></p><div class="scenario-actions ce-stack">${ceButton("judge-small", "Small cut. I can handle it with first aid.")}${ceButton("judge-serious", "Serious bleeding. Get an adult right away.", "secondary")}</div>` : ""}`;
   }
@@ -241,9 +242,11 @@ function cutTray(run) {
 function cutAction(run, action) {
   const p = run.p;
   switch (true) {
-    case action === "inspect": if (p.step !== 1) return false; p.zoom = true; return;
+    case action === "inspect": if (p.step !== 1) return false; p.zoom = true; p.lastClue = null; return;
     case action.startsWith("clue-"): {
       const id = action.slice(5);
+      if (p.step !== 1 || !p.zoom || !CUT_CLUES[id]) return false;
+      p.lastClue = id;
       if (!p.clues.includes(id)) p.clues.push(id);
       return;
     }
