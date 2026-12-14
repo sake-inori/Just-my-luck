@@ -704,3 +704,16 @@
 .ankle-treatment-leg .ankle-unfolded-on img { display:block; width:100%; height:auto; object-fit:contain; }
 .ankle-treatment-leg .ankle-unfolded-on.left { top:8%; }
 .ankle-treatment-leg .ankle-unfolded-on.right { top:94%; }
+
+/* Matching navigation buttons with a consistent lift on hover. */
+.case-back, .map-screen.campus .map-heading > button[data-action="town"] {
+  background:#554193; color:#fff8ed; border:1px solid #412b7a;
+  box-shadow:0 2px 4px #39235628;
+  transition:transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.case-back:hover, .map-screen.campus .map-heading > button[data-action="town"]:hover {
+  background:#6651a3; color:#fff8ed; border-color:#554193;
+  box-shadow:0 5px 12px #39235645; transform:translateY(-3px);
+}
+.case-back:active, .map-screen.campus .map-heading > button[data-action="town"]:active { transform:translateY(0) scale(.98); box-shadow:0 1px 3px #39235630; }
+@media(prefers-reduced-motion:reduce) { .case-back,.map-screen.campus .map-heading > button[data-action="town"] { transition:none; } .case-back:hover,.map-screen.campus .map-heading > button[data-action="town"]:hover { transform:none; } }
