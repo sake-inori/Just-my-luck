@@ -152,6 +152,7 @@ registerCase({
         if (p.rinse >= CUT_RINSE_SECONDS) { p.rinsing = false; p.rinsed = true; p.step = 4; caseNote(run, "Clean. Pat the skin around it dry.", "good"); return "refresh"; }
         return null;
       }
+      if (p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900) return null;
       p.quizT -= dt;
       if (p.quizT <= 0) { p.quizMisses += 1; caseNote(run, "Time's up on that one. " + cutQuizWhy(CUT_QUIZ[p.quiz])); return cutNextQuiz(run); }
       return null;
@@ -199,13 +200,14 @@ function cutField(run) {
       ${p.gauze > 0 && p.step === 2 ? `<span class="ce-gauze${p.pressing ? " pressing" : ""}${p.gauze > 1 ? " doubled" : ""}" data-press role="button" tabindex="0"
           aria-label="Gauze on the cut: press and hold to apply pressure">${CASE_ART.gauzePad()}<span class="ce-press-ring bh-ring" style="--p:${pct.toFixed(3)}"></span></span>` : ""}
       ${p.step === 3 && p.rinsing ? '<span class="ce-rinse-stream" aria-hidden="true"></span>' : ""}
-      ${p.bandage ? `<span class="ce-bandage-on">${CASE_ART["item-bandage-m"]()}</span>` : ""}
+      ${p.bandage ? `<span class="ce-bandage-on${p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900 ? " ce-bandage-reveal" : ""}">${CASE_ART["item-bandage-m"]()}</span>` : ""}
       ${p.step === 1 && !p.zoom ? '<button type="button" class="ce-magnify" data-ce="inspect" aria-label="Look closely at the cut">🔍</button>' : ""}
     </div>
     ${p.step === 1 && p.zoom ? `<div class="ce-zoom" role="group" aria-label="Close-up of the cut">${CASE_ART.cutZoom()}
       ${Object.entries(CUT_CLUES).map(([id, c]) => `<button type="button" class="ce-clue ce-clue-${id}${p.clues.includes(id) ? " found" : ""}" data-ce="clue-${id}" aria-label="Check ${c.label}">${p.clues.includes(id) ? "✓" : "?"}</button>`).join("")}</div>` : ""}
     <div class="ce-hands-slot${run.picked === "gloves" ? " target" : ""}" data-drop="hands" role="button" tabindex="0" aria-label="Your hands">
       ${CASE_ART.yourHands(p.gloved)}<span>${p.gloved ? "Gloves on" : "Your hands"}</span></div>
+    ${p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.step === 2 && p.gauze > 0 ? `<div class="bh-timer"><span>Simulated pressure</span><strong class="ce-press-time">${Math.min(5, Math.floor(pct * 5))} min</strong></div>` : ""}
   </div>`;
 }
@@ -317,7 +319,7 @@ function cutDrop(run, id, target) {
   if (p.step === 4) {
     if (id === "bandage-s") return caseNote(run, "Too small. The ends of the cut stick out. Try a bigger one.");
     if (id === "bandage-l") return caseNote(run, "It covers the cut but folds over the side of his hand. Medium fits better.");
-    p.bandage = "m"; p.step = 5; p.quizT = CUT_QUIZ_SECONDS;
+    p.bandage = "m"; p.bandageAppliedAt = Date.now(); p.step = 5; p.quizT = CUT_QUIZ_SECONDS;
     caseNote(run, "Covered. Last thing: when does a cut need more than first aid?", "good");
   }
 }

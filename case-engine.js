@@ -220,8 +220,8 @@ function caseStage(def, line, inner, { npc, extraClass = "" } = {}) {
     <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""}${burnSplash ? " ce-burn-splash" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>${def.title}</h1></div>
       ${line?.burst ? `<div class="bh-burst" aria-hidden="true"><span>${line.burst}</span></div>` : ""}
-      ${burnSplash ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
-      ${burnSplash ? "" : actorHtml("npc", right, npcMood, speaking === right || Boolean(line?.all))}
+      ${burnSplash || def.id === "contact-burn" ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
+      ${burnSplash || def.id === "contact-burn" ? "" : actorHtml("npc", right, npcMood, speaking === right || Boolean(line?.all))}
       ${line?.closeup ? `<figure class="ce-closeup">${closeupArt(line.closeup)}</figure>` : ""}
       <section class="scenario-dialogue bh-dialogue" aria-live="polite">${inner}</section>
     </article>
@@ -447,8 +447,8 @@ function caseDoneView(def, run) {
   <main id="main" class="scenario-main" tabindex="-1">
     <article class="bh-stage bh-result" style="--bh-bg:url('${asset(def.doneScene && ART_READY.has(def.doneScene) ? def.doneScene : def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>Case complete</h1></div>
-      ${actorHtml("you", "you", "relieved", false)}
-      ${actorHtml("npc", closing[0].who, closing[0].mood, true)}
+      ${def.id === "contact-burn" ? "" : actorHtml("you", "you", "relieved", false)}
+      ${def.id === "contact-burn" ? "" : actorHtml("npc", closing[0].who, closing[0].mood, true)}
       <section class="scenario-dialogue bh-dialogue case-result-board" aria-label="Case results">
         <div class="case-result-rewards">
           <p class="bh-stars" aria-label="${stars} of 3 stars">${Array.from({length:3}, (_, i) => `<span class="case-result-star ${i < stars ? "is-earned" : "is-unearned"}" style="--star-index:${i}" aria-hidden="true">${i < stars ? "★" : "☆"}</span>`).join("")}</p>
@@ -460,7 +460,7 @@ function caseDoneView(def, run) {
           <h2>Remember</h2><ul class="bh-takeaway">${def.takeaway.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
           <p class="scenario-hint">${def.sources.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener">${label}</a>`).join(" · ")}</p>
         </div>
-        <div class="scenario-actions case-result-actions">${ceButton("exit", "Return to campus map")}${ceButton("replay", "Replay case", "secondary")}</div>
+        <div class="scenario-actions case-result-actions">${def.id === "cafeteria" && caseUnlocked("contact-burn") ? ceButton("next-cut", "Next case: Hand Cut →") : ""}${ceButton("exit", "Return to campus map", def.id === "cafeteria" ? "secondary" : "primary")}${ceButton("replay", "Replay case", "secondary")}</div>
       </section>
     </article>
   </main>`;
@@ -471,8 +471,8 @@ function caseFailView(def, run) {
   <main id="main" class="scenario-main" tabindex="-1">
     <article class="bh-stage bh-result" style="--bh-bg:url('${asset(def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>Someone Had to Step In</h1></div>
-      ${actorHtml("you", "you", "worried", false)}
-      ${actorHtml("npc", def.fail.who, def.fail.mood || "concerned", true)}
+      ${def.id === "contact-burn" ? "" : actorHtml("you", "you", "worried", false)}
+      ${def.id === "contact-burn" ? "" : actorHtml("npc", def.fail.who, def.fail.mood || "concerned", true)}
       <section class="scenario-dialogue bh-dialogue">
         <p class="scenario-step">This run of the practice didn't reach safe care</p>
         <p><strong>What happened:</strong> ${escapeHtml(run.fail.what)}</p>
@@ -523,6 +523,7 @@ function caseAction(action, el) {
     case action === "restart-practice":
       Object.assign(run, freshPracticeState(def.id), { phase: "practice" });
       break;
+    case action === "next-cut": if (run.phase === "done" && def.id === "cafeteria" && caseUnlocked("contact-burn")) { stopCaseTimers(); return openCase("contact-burn"); } return;
     case action === "exit": stopCaseTimers(); return goTo("campus");
     case action === "replay": stopCaseTimers(); return beginSchoolScenario(def.id);
     default:

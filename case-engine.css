@@ -455,3 +455,26 @@
 @media(max-height:680px) { .case-result-content { font-size:.95rem; line-height:1.3; } .case-result-content .scenario-spoken { font-size:1.15rem; } .case-result-actions button { min-height:34px; padding:5px 10px; } }
 @media(max-width:540px) { .case-result-board .bh-stars { font-size:1.65rem; gap:.1rem; } .case-result-badges .reward-card { padding:.2rem; max-width:110px; } .case-result-badges .reward-state { display:none; } .case-result-badges .reward-art { width:2rem; height:2rem; } }
 @media(prefers-reduced-motion:reduce) { .case-result-star,.case-result-badges .reward-card { animation:none!important; } }
+
+/* Native, touch-friendly water temperature slider. */
+.ce-temp-wrap { padding-top:1.3rem; }
+.ce-temp-wrap .ce-temp { appearance:none; -webkit-appearance:none; display:block; width:100%; height:44px; min-height:44px; padding:0; border:0; margin:0; background:transparent; cursor:ew-resize; touch-action:pan-y; }
+.ce-temp::-webkit-slider-runnable-track { height:15px; border-radius:9px; background:linear-gradient(90deg,#bfefff,#5bb8f5 18%,#4cc9b0 40%,#4cc9b0 47%,#f5d76e 62%,#f39c4a 80%,#e0483e); }
+.ce-temp::-moz-range-track { height:15px; border-radius:9px; background:linear-gradient(90deg,#bfefff,#5bb8f5 18%,#4cc9b0 40%,#4cc9b0 47%,#f5d76e 62%,#f39c4a 80%,#e0483e); }
+.ce-temp::-webkit-slider-thumb { width:30px; height:30px; margin-top:-7.5px; border:3px solid #574233; background:#fffcf1; cursor:grab; }
+.ce-temp::-moz-range-thumb { width:25px; height:25px; border:3px solid #574233; background:#fffcf1; cursor:grab; }
+.ce-temp-aim { height:1.4rem; border:0; pointer-events:none; color:#426e54!important; text-align:center; }
+.ce-practice-contact-burn .ce-hand { left:24%; top:9%; width:43%; }
+.ce-practice-contact-burn .ce-hands-slot { left:50%; bottom:0; width:32%; transform:translateX(-50%); z-index:5; border:1px solid transparent; background:transparent; color:#3a3027; padding:.15rem .35rem 0; }
+.ce-practice-contact-burn .ce-hands-slot .ce-ph { width:100%; height:auto; max-height:29dvh; object-fit:contain; }
+.ce-practice-contact-burn .ce-hands-slot span { background:#fff8e9e8; border:1px solid #dec5a3; padding:.2rem .5rem; border-radius:.5rem; }
+.ce-practice-contact-burn .ce-hands-slot.target { background:#fff8e930; border:2px dashed #c99742; outline:none; }
+.ce-practice-contact-burn .bh-tray [data-drag="gloves"] { min-height:86px; }
+.ce-practice-contact-burn .bh-tray [data-drag="gloves"] .ce-ph { width:clamp(3.5rem,10dvh,5.5rem); height:clamp(3.5rem,10dvh,5.5rem); }
+.ce-bandage-reach { position:absolute; z-index:7; pointer-events:none; width:16%; left:38%; bottom:0; transform-origin:bottom center; animation:cut-reach .85s ease-in-out both; }
+.ce-single-glove { width:100%; overflow:hidden; }
+.ce-single-glove .ce-ph { width:200%; max-width:none; height:auto; }
+.ce-bandage-reveal { animation:cut-bandage-appear .85s ease both; }
+@keyframes cut-reach { 0% { transform:translate(20%,110%) rotate(-8deg); opacity:0; } 37%,60% { transform:translate(-20%,-115%) rotate(-12deg); opacity:1; } 100% { transform:translate(20%,115%) rotate(-8deg); opacity:0; } }
+@keyframes cut-bandage-appear { 0%,40% { opacity:0; } 65%,100% { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .ce-bandage-reach { display:none; } .ce-bandage-reveal { animation:none!important; } }

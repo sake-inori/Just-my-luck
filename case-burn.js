@@ -129,11 +129,11 @@ registerCase({
   practice: {
     startLabel: "Head to the sink",
     steps: ["Send Jamie for help", "Set the water to cool", "Move Maya's arm under the stream",
-      "Turn on the water and keep cooling", "Cover the burn loosely", "Tell Ms. Bennett what happened"],
+      "Turn on the water", "Remove the wristband", "Keep cooling", "Cover the burn loosely", "Tell Ms. Bennett what happened"],
     fresh: () => ({ step: 0, temp: 4, dialOpen: false, armX: -6, placed: false, water: false, cooled: 0, heat: 1, warm: 0,
       wrist: "on", bandPrompted: false, event: null, eventsDone: [], coolDone: false, covered: false,
       pain: 8, painBonus: 0, quick: false, reportMiss: 0, dragFrom: 0 }),
-    stepIndex: (run) => run.p.step,
+    stepIndex: (run) => { const p = run.p; return p.step < 3 ? p.step : p.step === 3 ? (!p.water ? 3 : p.wrist !== "off" ? 4 : 5) : p.step + 2; },
     meter: (run) => ({ label: "Maya's pain", value: run.p.pain }),
     extraMisses: (run) => run.p.reportMiss,
     doneNote: (run) => run.p.quick ? "Quick response: the water was running fast." : "",
@@ -263,12 +263,12 @@ function burnPanel(run) {
       { label: "Go get Ms. Bennett." }, { label: "Get more ice." }, { label: "Film it for the class chat." }] }).replaceAll('data-ce="event-', 'data-ce="send-')}`;
   }
   if (p.step === 1) {
-    return `<h2>Set the water temperature</h2><p>Click the faucet handle, then slide to a temperature. Aim for the marked range.</p>
-      ${p.dialOpen ? `<div class="bh-dial ce-temp-dial"><label for="ce-temp">Water: <output id="ce-temp-label">${BURN_TEMPS[p.temp]}</output></label>
+    return `<h2>Set the water temperature</h2><p>Drag the slider left or right to adjust the water temperature. Aim for the marked cool range.</p>
+      ${`<div class="bh-dial ce-temp-dial"><label for="ce-temp">Water: <output id="ce-temp-label">${BURN_TEMPS[p.temp]}</output></label>
         <div class="ce-temp-wrap"><span class="ce-temp-aim" aria-hidden="true">Aim here</span>
         <input id="ce-temp" class="ce-temp" type="range" min="0" max="6" step="1" value="${p.temp}" aria-valuetext="${BURN_TEMPS[p.temp]}"></div>
         <div class="ce-temp-scale" aria-hidden="true"><span>Icy</span><span>Hot</span></div>
-        ${ceButton("confirm-temp", "Use this temperature")}</div>` : ""}`;
+        ${ceButton("confirm-temp", "Use this temperature")}</div>`}`;
   }
   if (p.step === 2) return `<h2>Move Maya's arm under the stream</h2><p>Drag her arm until the red patch is right under the faucet. Or select the arm, then select the stream.</p>`;
   if (p.step === 3 && !p.water) return `<h2>Turn on the water</h2><p>Click the faucet handle once to start the water.</p>`;
@@ -288,7 +288,7 @@ function burnAction(run, action) {
   switch (true) {
     case action.startsWith("send-"): {
       const i = Number(action.at(-1));
-      if (i === 0) { p.step = 1; caseNote(run, "“On it!” He runs to get Ms. Bennett.", "good", "Jamie"); }
+      if (i === 0) { p.step = 1; p.dialOpen = true; caseNote(run, "“On it!” He runs to get Ms. Bennett.", "good", "Jamie"); }
       else if (i === 1) caseNote(run, "“No more ice!” Getting an adult helps more.", "info", "Maya");
       else caseNote(run, "Maya glares at Jamie. Getting an adult helps more than a video.", "info", "Maya");
       return;
