@@ -46,7 +46,24 @@ const ART_READY = new Set([
   "burn-forearm-clean.png",
   "burn-item-cotton.png",
   "burn-item-adhesive-bandage.png",
-  "burn-item-elastic-wrap.png"
+  "burn-item-elastic-wrap.png",
+  "cut-jamie-hand.png",
+  "cut-jamie-hand-clean.png",
+  "cut-closeup.png",
+  "cut-gauze-on-hand.png",
+  "cut-your-hands.png",
+  "cut-your-hands-gloved.png",
+  "cut-item-gloves.png",
+  "cut-item-gauze.png",
+  "cut-item-sanitizer.png",
+  "cut-item-tissue.png",
+  "cut-item-running-water.png",
+  "cut-item-alcohol-wipe.png",
+  "cut-item-bandage-small.png",
+  "cut-item-bandage-medium.png",
+  "cut-item-bandage-large.png",
+  "icon-sanitizer.png",
+  "icon-gauze.png"
 ]);
 
 const MOODS = ["neutral", "happy", "surprised", "pain", "worried", "curious", "relieved", "deadpan",
