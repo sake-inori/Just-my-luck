@@ -338,7 +338,7 @@ function mapView(kind) {
                 type="button" data-place="${place.id}" aria-label="${place.label}${locked ? ", locked, coming soon" : caseId ? ", " + caseStatus(caseId) : visit ? ", explored" : ""}">
                 ${inTown ? `<span class="pin-dot" aria-hidden="true">${marker}</span>` : ""}
                 ${inTown ? `<span class="pin-label">${place.label}</span>` : ""}
-              </button>${!inTown && badge ? `<span class="campus-number-overlay${locked ? " is-locked" : done ? " is-done" : " is-open"}" style="--number-x:${badge[1]}%;--number-y:${badge[2]}%" aria-hidden="true"><span class="campus-number">${badge[0]}</span>${locked ? `<span class="campus-status-icon"><span class="pin-lock"></span></span>` : done ? `<span class="campus-status-icon campus-check">✓</span>` : ""}</span>` : ""}`;
+              </button>${!inTown && badge ? `<span class="campus-number-overlay${locked ? " is-locked" : done ? " is-done" : " is-open"}" style="--number-x:${badge[1]}%;--number-y:${badge[2]}%" aria-hidden="true"><span class="campus-number">${badge[0]}</span></span>` : ""}`;
             }).join("")}
             <div class="mini-anchor" style="left:${x}%;top:${y}%">${miniAvatar()}</div>
           </div>
