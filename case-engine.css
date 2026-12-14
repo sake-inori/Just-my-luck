@@ -698,3 +698,9 @@
 .ankle-wrap-stack > img,.ankle-wrap-stack > svg { grid-area:1/1; width:85%; }
 .ankle-wrap-stack > img:nth-child(2),.ankle-wrap-stack > svg:nth-child(2) { transform:rotate(-13deg) translateY(15%); opacity:.88; }
 @media(prefers-reduced-motion:reduce) { .ankle-clue-popup,.ankle-treatment-leg .ankle-supported-art { animation:none; } }
+
+/* Keep the actual unfolded towel artwork in place after each drop. */
+.ankle-treatment-leg .ankle-unfolded-on { width:26%; }
+.ankle-treatment-leg .ankle-unfolded-on img { display:block; width:100%; height:auto; object-fit:contain; }
+.ankle-treatment-leg .ankle-unfolded-on.left { top:8%; }
+.ankle-treatment-leg .ankle-unfolded-on.right { top:94%; }

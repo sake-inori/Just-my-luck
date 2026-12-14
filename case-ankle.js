@@ -135,11 +135,11 @@ function ankleField(run) {
   }
   return `<div class="ce-ankle-field ankle-close-scene ${p.step === 1 ? "ankle-zoom-inspect" : ""}">
     <div class="ce-leg ankle-treatment-leg">
-      ${p.towels.left && p.towels.right ? `<img class="ce-ph ankle-supported-art" src="${asset("ankle-leo-leg-supported.png")}" alt="Leo’s ankle supported by two towels">` : CASE_ART.leg(p)}
+      ${CASE_ART.leg(p)}
       ${p.step === 1 ? Object.entries(ANKLE_INSPECTION).map(([id,c]) => `<button class="ankle-clue-point${p.inspectClues.includes(id) ? " explored" : ""}" type="button" style="--clue-x:${c.x}%;--clue-y:${c.y}%" data-ce="inspect-${id}" aria-label="Inspect ${c.label}">${p.inspectClues.includes(id) ? "✓" : "+"}<span>${c.label}</span></button>`).join("") : ""}
       ${p.step === 3 && !(p.towels.left && p.towels.right) ? `<span class="ce-drop-slot ce-slot-left${p.towels.left ? " filled" : ""}" data-drop="left" role="button" tabindex="0" aria-label="Support above the ankle"></span><span class="ce-drop-slot ce-slot-right${p.towels.right ? " filled" : ""}" data-drop="right" role="button" tabindex="0" aria-label="Support below the ankle"></span>` : ""}
-      ${p.towels.left && !p.towels.right ? `<span class="ce-towel-on left">${CASE_ART["item-towel"]()}</span>` : ""}
-      ${p.towels.right && !p.towels.left ? `<span class="ce-towel-on right">${CASE_ART["item-towel"]()}</span>` : ""}
+      ${p.towels.left ? `<span class="ce-towel-on left ankle-unfolded-on"><img src="${asset("ankle-item-unfolded-towel.png")}" alt="Unfolded towel alongside the ankle"></span>` : ""}
+      ${p.towels.right ? `<span class="ce-towel-on right ankle-unfolded-on"><img src="${asset("ankle-item-unfolded-towel.png")}" alt="Unfolded towel alongside the ankle"></span>` : ""}
       ${p.step === 4 && !p.packOn ? `<span class="ce-drop-slot ce-slot-ankle" data-drop="ankle" role="button" tabindex="0" aria-label="Place wrapped cold pack over injured area"></span>` : ""}
       ${p.packOn ? `<span class="ce-pack-on">${CASE_ART["item-wrapped"]()}</span>` : ""}
     </div>
@@ -169,7 +169,7 @@ function ankleAction(run, action) {
   if (action === "inspect-ankle" && p.step === 1 && !p.inspecting) { p.inspecting = true; p.pending = 0; run.notice = null; return; }
   if (action.startsWith("inspect-") && p.step === 1 && p.inspecting) { const id = action.slice(8); if (!ANKLE_INSPECTION[id]) return false; p.lastClue = id; if (!p.inspectClues.includes(id)) p.inspectClues.push(id); if (p.inspectClues.length === 3 && p.pending === 0) p.pending = 3.6; return; }
   if (action === "alert-coach" && p.step === 2 && !p.toldCoach) { p.toldCoach = true; p.pending = 5.2; run.notice = null; return; }
-  if (action === "monitor-leo" && p.step === 5 && !p.monitored) { p.monitored = true; p.pending = 11; run.notice = null; return; }
+  if (action === "monitor-leo" && p.step === 5 && !p.monitored) { p.monitored = true; p.pending = 2; run.notice = null; return; }
   return false;
 }
 
