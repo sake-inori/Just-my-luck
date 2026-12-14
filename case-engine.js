@@ -64,7 +64,23 @@ const ART_READY = new Set([
   "cut-item-bandage-medium.png",
   "cut-item-bandage-large.png",
   "icon-sanitizer.png",
-  "icon-gauze.png"
+  "icon-gauze.png",
+  "ankle-accident.jpg",
+  "ankle-basketball.png",
+  "ankle-card-lift.png",
+  "ankle-card-straighten.png",
+  "ankle-classmate-1.png",
+  "ankle-classmate-2.png",
+  "ankle-ems.jpg",
+  "ankle-item-ice-pack.png",
+  "ankle-item-rolled-towel.png",
+  "ankle-item-thin-towel.png",
+  "ankle-item-wrapped-cold-pack.png",
+  "ankle-leo-leg.png",
+  "ankle-leo-sitting.png",
+  "cut-accident.jpg",
+  "icon-stay-still.png",
+  "icon-walk-it-off.png"
 ]);
 
 const MOODS = ["neutral", "happy", "surprised", "pain", "worried", "curious", "relieved", "deadpan",
