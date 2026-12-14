@@ -854,3 +854,101 @@ dialog.account-drawer {
   to { opacity: 1; transform: none; }
 }
 @keyframes progress-light { from { opacity: .45; } to { opacity: 1; } }
+
+
+/* Avatar and immersive town polish (scope: character selection and town only). */
+.character-scene .character-setup {
+  gap: clamp(.8rem, 1.7dvh, 1.4rem);
+  padding-block: clamp(3.5rem, 10dvh, 6.5rem) clamp(1.25rem, 3dvh, 2.5rem);
+}
+.character-scene .section-title h1 {
+  font-size: clamp(2.15rem, 5.5vw, 4.4rem);
+  margin: 0;
+}
+.character-scene .character-options {
+  width: min(100%, 52rem);
+  gap: clamp(.5rem, 3vw, 1.8rem);
+}
+.character-scene .character-art {
+  height: clamp(14rem, 51dvh, 30rem);
+  padding: .15rem;
+}
+.character-scene .character-form:not([hidden]) {
+  width: min(100%, 29rem);
+  gap: .65rem;
+}
+.character-scene .character-form label { font-size: clamp(1.12rem, 2vw, 1.35rem); margin: 0; }
+.character-scene .character-form input { min-height: 56px; font-size: 1.2rem; padding: 12px 16px; border-radius: 15px; }
+.character-scene .character-form .primary { min-height: 58px; font-size: 1.2rem; border-radius: 15px; }
+@media (max-width: 600px) {
+  .character-scene .character-setup { padding-block-start: clamp(3rem, 8dvh, 5rem); }
+  .character-scene .character-art { height: clamp(12rem, 52vw, 26rem); }
+}
+
+/* Town artwork covers the viewport; every pin and walk coordinate remains
+   relative to the same unwarped 3:2 illustration. Campus rules are unchanged. */
+#app:has(> .map-screen.town) {
+  position: relative; display: block; width: 100%; height: 100dvh;
+  overflow: hidden; isolation: isolate;
+}
+#app:has(> .map-screen.town) > .app-header {
+  position: absolute; z-index: 12; top: 0; left: 0; right: 0;
+  min-height: 64px; padding: 10px clamp(14px, 3vw, 36px);
+  background: linear-gradient(180deg, #fffdf7f2, #fffdf7b0 78%, #fffdf700);
+  border: 0; pointer-events: none;
+}
+#app:has(> .map-screen.town) > .app-header button { pointer-events: auto; }
+.map-screen.town.shell {
+  position: relative; display: block; width: 100%; height: 100%; margin: 0; padding: 0;
+}
+.map-screen.town .map-main {
+  position: absolute; inset: 0; display: block; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.map-screen.town .map-viewport {
+  position: absolute; inset: 0; display: block; border-radius: 0;
+  overflow: hidden; container-type: normal;
+}
+.map-screen.town .map-stage {
+  position: absolute; left: 50%; top: 50%;
+  width: max(100vw, 150dvh); height: max(100dvh, 66.6667vw);
+  max-width: none; min-width: 0; aspect-ratio: 3 / 2;
+  transform: translate(-50%, -50%); border-radius: 0;
+}
+.map-screen.town .map-stage:focus-visible { outline-offset: -3px; }
+.map-screen.town .map-heading {
+  position: absolute; z-index: 9; top: clamp(70px, 9dvh, 88px);
+  left: clamp(14px, 3vw, 36px); right: clamp(14px, 3vw, 36px);
+  margin: 0; pointer-events: none;
+}
+.map-screen.town .map-heading .section-title {
+  max-width: min(100%, 42rem); padding: .65rem 1.1rem .8rem;
+  background: #fffdf4de; border: 1px solid #fffdf4; border-radius: 16px;
+  box-shadow: 0 5px 22px #29223728; backdrop-filter: blur(9px);
+}
+.map-screen.town .map-heading .section-title h1 { margin: 0; font-size: clamp(1.5rem, 3.5dvh, 2.5rem); }
+.map-screen.town .map-controls {
+  position: absolute; z-index: 10; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px);
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: .55rem 1.25rem; padding: .7rem 1.15rem;
+  background: #fffdf4e8; color: var(--ink); border: 1px solid #fffdf7;
+  border-radius: 999px; box-shadow: 0 5px 25px #21163440;
+  backdrop-filter: blur(10px); pointer-events: none;
+  font-size: clamp(.8rem, 1.2vw, 1rem);
+}
+.map-screen.town .key-help { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap; }
+.map-screen.town .key-help kbd { min-width: 22px; height: 24px; font-size: .9rem; }
+@media (max-aspect-ratio: 1/1) {
+  /* Preserve the map's geometry on portrait devices; scroll horizontally
+     rather than squeezing the artwork or hiding its outer destinations. */
+  .map-screen.town .map-viewport { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+  .map-screen.town .map-stage {
+    position: relative; left: 0; top: 0; transform: none;
+    width: max(100vw, 150dvh); height: 100dvh;
+  }
+  .map-screen.town .map-heading .section-title { max-width: 100%; }
+}
+@media (max-width: 420px) {
+  .map-screen.town .map-controls { border-radius: 18px; line-height: 1.2; }
+}

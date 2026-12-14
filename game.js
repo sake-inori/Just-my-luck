@@ -10,7 +10,7 @@ const avatars = [
 const town = [
   { id: "school", label: "High School", x: 32, y: 34, zone: [9, 2, 45, 34], title: "Morningside High", detail: "Chapter 01: A Day at School. Three playable cases." },
   { id: "home", label: "Home", x: 76, y: 32, zone: [69, 6, 89, 32], title: "Chapter 03: Dinner at Home", detail: "More Than We Ordered. Cooking with your family. Coming soon." },
-  { id: "diner", label: "Cafeteria", x: 79, y: 72, zone: [68, 47, 93, 72], title: "Cafeteria", detail: "Fries, a crowded booth, and one dinner that doesn't quite go to plan." },
+  { id: "diner", label: "Restaurant", x: 79, y: 72, zone: [68, 47, 93, 72], title: "Restaurant", detail: "Fries, a crowded booth, and one dinner that doesn't quite go to plan." },
   { id: "town-library", label: "After-school club", x: 29, y: 74, zone: [15, 46, 40, 72], title: "Chapter 02: After School Plans", detail: "One More Thing Before Home. Club activities with classmates. Coming soon." }
 ];
 
@@ -309,14 +309,14 @@ function mapView(kind) {
   const { x, y } = state.positions[kind];
   const crumb = inTown ? '<span>Town map</span>' :
     '<button class="crumb" data-action="town">Town map</button><span class="crumb-divider">/</span><span>Campus map</span>';
-  return `${header(crumb, !inTown)}
+  return `${header(crumb)}
     <main id="main" tabindex="-1" class="shell map-screen ${kind}">
       <div class="map-heading">
         <section class="section-title">${inTown ? "" : '<p class="eyebrow">SCHOOL · MONDAY</p>'}
           <h1>${inTown ? `${escapeHtml(playerName())}, Welcome to Morningside` : "Morningside High"}</h1>
-          <p>${inTown ? "Click anywhere to explore the town" : "Follow the trail from the Starting Point. Click a location to visit it."}</p>
+          ${inTown ? "" : "<p>Follow the trail from the Starting Point. Click a location to visit it.</p>"}
         </section>
-        ${inTown ? accountButton() : '<button class="secondary" data-action="town">Back to town</button>'}
+        ${inTown ? "" : '<button class="secondary" data-action="town">Back to town</button>'}
       </div>
       <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
         <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
@@ -341,7 +341,7 @@ function mapView(kind) {
             <div class="mini-anchor" style="left:${x}%;top:${y}%">${miniAvatar()}</div>
           </div>
         </div>
-        <div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> Click anywhere to walk</span>
+        <div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> ${inTown ? "Click anywhere to explore the town" : "Click anywhere to walk"}</span>
           <span class="key-help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span></div>
       </section>
     </main>`;
@@ -940,11 +940,11 @@ function render(focusMain = false) {
   else if (state.screen === "town" || state.screen === "campus") app.innerHTML = mapView(state.screen);
   else if (state.screen === "avatar") app.innerHTML = avatarView();
   else app.innerHTML = openingView();
-  if (state.screen === "campus") {
-    revealCampusPosition(app.querySelector("#map-stage"), state.positions.campus.x);
+  if (state.screen === "campus" || (state.screen === "town" && matchMedia("(max-aspect-ratio: 1/1)").matches)) {
+    revealCampusPosition(app.querySelector("#map-stage"), state.positions[state.screen].x);
   }
   if (focusMain) {
-    document.querySelector(state.screen === "account" ? "#account-email" : "#main").focus({ preventScroll: true });
+    document.querySelector(state.screen === "account" ? "#account-email" : state.screen === "town" ? "#map-stage" : "#main").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
 }
@@ -1082,7 +1082,7 @@ function walkTo(x, y, onArrive) {
     }
     mark.style.left = position.x + "%";
     mark.style.top = position.y + "%";
-    if (kind === "campus") revealCampusPosition(map, position.x);
+    if (kind === "campus" || (kind === "town" && matchMedia("(max-aspect-ratio: 1/1)").matches)) revealCampusPosition(map, position.x);
     if (amount < 1) {
       animation = requestAnimationFrame(frame);
       return;
