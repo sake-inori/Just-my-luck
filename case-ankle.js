@@ -27,7 +27,7 @@ registerCase({
     { who: "leo", mood: "happy", text: "I've been warming up." }
   ],
   accident: [
-    { who: "narrator", burst: "THUD.", fx: "shake", all: "surprised", scene: "ankle-accident.jpg", text: "Leo comes down from the rebound on someone's foot. His ankle twists under him." },
+    { who: "narrator", burst: "THUD.", fx: "shake", all: "surprised", scene: "ankle-accident-wide.jpg", text: "Leo comes down from the rebound on someone's foot. His ankle twists under him." },
     { who: "leo", mood: "pain", text: "Ah! I heard something pop." },
     { who: "coach", mood: "alert", text: "Everybody, stop! Give him space." },
     { who: "leo", mood: "stubborn", closeup: "ankle-closeup", text: "I'm fine. It's just rolled. I'll walk it off." }

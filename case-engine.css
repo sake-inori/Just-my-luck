@@ -735,8 +735,7 @@
 
 /* Show the entire rebound artwork including Leo's hair and both shoes. */
 .scenario-main .ce-gym-impact {
-  background:var(--bh-bg) center center / contain no-repeat,
-    url("assets/scene-gym-dialogue-hd.jpg") center center / cover no-repeat;
+  background:var(--bh-bg) center center / cover no-repeat;
 }
 /* Maintain identical injury geometry across all inspection clicks. */
 .ankle-close-scene { background:transparent; }

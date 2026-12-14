@@ -66,6 +66,7 @@ const ART_READY = new Set([
   "icon-sanitizer.png",
   "icon-gauze.png",
   "ankle-accident.jpg",
+  "ankle-accident-wide.jpg",
   "ankle-basketball.png",
   "ankle-card-lift.png",
   "ankle-card-straighten.png",
