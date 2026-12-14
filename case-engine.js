@@ -42,6 +42,7 @@ const CAST = {
    Open the game with ?art=1 to see which expression files are still missing.
    Full list with descriptions: docs/VISUAL_HANDOFF.md */
 const ART_READY = new Set([
+  "burn-accident.jpg",
   "burn-forearm-wristband.png",
   "burn-forearm-clean.png",
   "burn-item-cotton.png",
