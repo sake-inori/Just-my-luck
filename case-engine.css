@@ -732,3 +732,16 @@
 .scenario-main .bh-stage:not(.bh-result) .bh-dialogue .scenario-speaker { font-size:clamp(1rem,2.1dvh,1.2rem); }
 .scenario-main .bh-stage:not(.bh-result) .bh-dialogue .scenario-actions:has(#ce-next) { width:100%; align-items:center; }
 .scenario-main .bh-stage:not(.bh-result) .bh-dialogue .scenario-actions > #ce-next { order:2; margin-inline-start:auto; }
+
+/* Show the entire rebound artwork including Leo's hair and both shoes. */
+.scenario-main .ce-gym-impact {
+  background:var(--bh-bg) center center / contain no-repeat,
+    url("assets/scene-gym-dialogue-hd.jpg") center center / cover no-repeat;
+}
+/* Maintain identical injury geometry across all inspection clicks. */
+.ankle-close-scene { background:transparent; }
+.ankle-close-scene::after { display:none; }
+.ankle-close-scene .ankle-treatment-leg {
+  left:50%; top:50%; width:86%; transform:translate(-50%,-50%); animation:none;
+}
+.ankle-zoom-inspect .ankle-treatment-leg { animation:none; }
