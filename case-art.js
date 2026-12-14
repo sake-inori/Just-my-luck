@@ -7,7 +7,7 @@
    ===================================================================== */
 
 const svgArt = (file, viewBox, body, cls = "") => ART_READY.has(file)
-  ? `<img class="ce-ph ce-art ${cls}" src="${asset(file)}" alt="" draggable="false">`
+  ? `<img class="ce-ph ce-art ${cls}" src="assets/${file}" alt="" draggable="false">`
   : `<svg class="ce-ph ${cls}" viewBox="${viewBox}" data-placeholder="${file}" aria-hidden="true">${body}</svg>`;
 
 const ART_SANITIZER = '<rect x="18" y="22" width="24" height="32" rx="6" fill="#bfe3f7" stroke="#4d86a8" stroke-width="2.5"/><rect x="25" y="12" width="10" height="10" fill="#4d86a8"/><path d="M30 12V6h12" stroke="#4d86a8" stroke-width="3" fill="none"/><rect x="22" y="32" width="16" height="9" rx="2" fill="#fff"/>';
