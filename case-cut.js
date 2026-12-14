@@ -199,7 +199,6 @@ function cutField(run) {
     ${p.step === 0 || (p.glovesAppliedAt && Date.now() - p.glovesAppliedAt < 850) ? `<div class="ce-hands-slot${run.picked === "gloves" ? " target" : ""}${p.gloved ? " ce-gloves-fade" : ""}" ${p.gloved ? 'aria-hidden="true"' : 'data-drop="hands" role="button" tabindex="0" aria-label="Your hands"'}>${CASE_ART.yourHands(p.gloved)}<span>${p.gloved ? "Gloves on" : "Your hands"}</span></div>` : ""}
     ${p.step === 2 && p.gauze > 0 ? `<div class="ce-pressure-glove${p.pressing ? " is-pressing" : ""}" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.gauzeAppliedAt && p.step === 2 && Date.now() - p.gauzeAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
-    ${p.ointmentAppliedAt && Date.now() - p.ointmentAppliedAt < 1100 ? `<div class="ce-bandage-reach ce-swab-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div><span class="ce-cotton-swab"><i></i></span></div>` : ""}
     ${p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.step === 2 && p.gauze > 0 ? `<div class="bh-timer"><span>Simulated pressure</span><strong class="ce-press-time">${Math.min(5, Math.floor(pct * 5))} min</strong></div>` : ""}
   </div>`;
@@ -226,16 +225,21 @@ function cutPanel(run) {
   return "<h2>Bandage applied</h2><p>Nice work! The cut is clean and covered.</p>";
 }
 
+function cutDistractorArt(id) {
+  const colors = { lotion:["#dcb8cf","#b779a8","LOTION"], toothpaste:["#c6e5f5","#5ca3c5","TOOTH"], sunscreen:["#ffe0a0","#da8b36","SPF"] };
+  const [base, accent, label] = colors[id];
+  return `<svg viewBox="0 0 70 70" aria-hidden="true"><path d="M15 8Q35 3 55 8L49 54H21Z" fill="${base}" stroke="${accent}" stroke-width="2.5"/><rect x="21" y="54" width="28" height="10" rx="3" fill="${accent}"/><rect x="19" y="20" width="32" height="21" rx="5" fill="#fffdf4"/><text x="35" y="33" fill="#524a49" font-size="8" font-weight="bold" text-anchor="middle">${label}</text></svg>`;
+}
 function cutTray(run) {
   const p = run.p;
   const items = p.step === 0 ? [["gloves", "Gloves"], ["gauze", "Gauze pad"], ["sanitizer", "Hand sanitizer"], ["tissue", "Tissue"]]
     : p.step === 2 && !p.gauze ? [["gauze", "Gauze pad"]]
     : p.step === 3 && !p.rinsing ? [["water", "Clean running water"], ["alcohol", "Alcohol wipe"], ["sanitizer", "Hand sanitizer"]]
-    : p.step === 4 ? [["petroleum", "Petroleum jelly + cotton swab"], ["alcohol", "Alcohol wipe"], ["sanitizer", "Hand sanitizer"]]
+    : p.step === 4 ? [["lotion", "Hand lotion"], ["petroleum", "Petroleum jelly + cotton swab"], ["toothpaste", "Toothpaste"], ["sunscreen", "Sunscreen"]]
     : p.step === 5 && !p.bandage ? [["bandage-s", "Small"], ["bandage-m", "Medium"], ["bandage-l", "Large"]] : [];
   if (!items.length) return "";
   return `<div class="bh-tray" aria-label="First-aid kit">${items.map(([id, label]) =>
-    `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${id === "petroleum" ? `<img class="ce-ph cut-jelly-art" src="${asset("cut-item-petroleum-jelly.png")}" alt="" draggable="false">` : CASE_ART["item-" + id]()}<span>${label}</span></button>`).join("")}</div>`;
+    `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${id === "petroleum" ? `<img class="ce-ph cut-jelly-art" src="${asset("cut-item-petroleum-jelly.png")}" alt="" draggable="false">` : ["lotion", "toothpaste", "sunscreen"].includes(id) ? cutDistractorArt(id) : CASE_ART["item-" + id]()}<span>${label}</span></button>`).join("")}</div>`;
 }
 
 function cutAction(run, action) {
@@ -290,8 +294,8 @@ function cutDrop(run, id, target) {
     return caseWarn(run, "sting", "Jamie: “That stings!” Alcohol and sanitizer irritate an open cut. Use clean running water.");
   }
   if (p.step === 4) {
-    if (id === "petroleum") { p.ointment = true; p.ointmentAppliedAt = Date.now(); p.step = 5; caseNote(run, "A thin layer applied with a clean cotton swab. Now cover the cut.", "good"); return; }
-    p.ointmentMiss = (p.ointmentMiss || 0) + 1; return caseNote(run, "Alcohol and sanitizer may irritate the wound. Choose plain petroleum jelly or skip ointment.", "warn");
+    if (id === "petroleum") { p.ointment = true; p.step = 5; caseNote(run, "A thin layer applied with a clean cotton swab. Now cover the cut.", "good"); return; }
+    p.ointmentMiss = (p.ointmentMiss || 0) + 1; return caseNote(run, "That product is not intended for an open cut. Choose plain petroleum jelly or skip ointment.", "warn");
   }
   if (p.step === 5 && !p.bandage) {
     if (id === "bandage-s") return caseNote(run, "Too small. The ends of the cut stick out. Try a bigger one.");

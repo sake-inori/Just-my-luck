@@ -461,7 +461,7 @@ function caseDoneView(def, run) {
           <h2>Remember</h2><ul class="bh-takeaway">${def.takeaway.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
           <p class="scenario-hint">${def.sources.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener">${label}</a>`).join(" · ")}</p>
         </div>
-        <div class="scenario-actions case-result-actions">${def.id === "cafeteria" && caseUnlocked("contact-burn") ? ceButton("next-cut", "Next case: Hand Cut →") : ""}${ceButton("exit", "Return to campus map", def.id === "cafeteria" ? "secondary" : "primary")}${ceButton("replay", "Replay case", "secondary")}</div>
+        <div class="scenario-actions case-result-actions">${def.id === "cafeteria" && caseUnlocked("contact-burn") ? ceButton("next-cut", "Next case: Hand Cut →") : ""}${ceButton("replay", "Replay case", "secondary")}</div>
       </section>
     </article>
   </main>`;

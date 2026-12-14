@@ -1034,3 +1034,14 @@ dialog.account-drawer {
 /* Apply the softer grading only to campus artwork, not the labels or player. */
 .map-screen.campus .map-art { filter: saturate(.82) contrast(.94); }
 .map-screen.town .map-art { filter: url(#town-clarity) contrast(1.025); }
+
+/* Replace baked-in campus numbers with progress-aware overlays. */
+.wordmark .wordmark-app-icon { object-fit:contain; display:block; padding:0; background:none; transform:none; width:42px; height:42px; border-radius:10px; }
+.campus-number-overlay { position:absolute; left:var(--number-x); top:var(--number-y); z-index:4; transform:translate(-50%,-50%); pointer-events:none; width:2.48%; aspect-ratio:1; }
+.campus-number { width:100%; height:100%; display:grid; place-items:center; border-radius:50%; background:linear-gradient(145deg,#c387f4,#8456ca); color:#fff; font-weight:900; font-size:clamp(10px,1.6cqw,26px); line-height:1; box-shadow:inset 0 0 0 1px #ffffff42; }
+.campus-number-overlay.is-locked .campus-number { background:linear-gradient(145deg,#a8a6a4,#787776); color:#fff; }
+.campus-number-overlay.is-done .campus-number { background:linear-gradient(145deg,#7bb57c,#448451); }
+.campus-status-icon { position:absolute; display:grid; place-items:center; right:-22%; top:-25%; width:65%; aspect-ratio:1; border:1.5px solid #fff9e9; border-radius:50%; background:#747371; color:#fff; box-shadow:0 1px 3px #34271e55; }
+.campus-status-icon .pin-lock { scale:clamp(.6,1,1); }
+.campus-status-icon.campus-check { background:#4d9257; font-size:clamp(8px,1.25cqw,19px); font-weight:900; line-height:1; }
+@media(max-width:755px) { .wordmark .wordmark-app-icon { width:34px;height:34px; } }

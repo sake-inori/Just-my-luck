@@ -49,6 +49,7 @@ const campus = [
   { id: "courtyard", label: "Courtyard", x: 85, y: 42.1, zone: [78.2, 14, 99.5, 47.6], title: "Courtyard", detail: "A garden with a fountain and space to take a breath." }
 ];
 
+const campusNumberPositions = { classroom:[1,15.39,88.6], gym:[2,45.49,88.6], cafeteria:[3,21.59,40.7], field:[4,46.73,37.09], lab:[5,73.17,88.6], courtyard:[6,88.95,44.53] };
 const campusTrail = [
   campusStart,
   { x: 7.5, y: 50.2 },
@@ -193,7 +194,7 @@ function header(current, showAccount = true) {
   return `<header class="app-header">
     <button class="wordmark" data-action="${hasCharacter ? "town" : "title"}"
       aria-label="Just My Luck home">
-      <span class="wordmark-icon" aria-hidden="true">ϟ</span>
+      <img class="wordmark-icon wordmark-app-icon" src="${asset("icon.png")}" alt="">
       <span>JUST MY<br>LUCK<span class="ink-accent">!</span></span>
     </button>
     ${current ? `<div class="header-location">${current}</div>` : ""}
@@ -326,16 +327,18 @@ function mapView(kind) {
             ${places.map((place) => {
               const visit = !inTown && state.visited.includes(place.id);
               const caseId = inTown ? null : segmentForPlace(place.id);
-              const done = caseId && caseComplete(caseId);
-              const current = inTown ? place.id === "school" : caseId && (caseUnlocked(caseId) || done);
-              const locked = inTown && !current;
+              const placeCases = inTown ? [] : casesForPlace(place.id);
+              const done = placeCases.length > 0 && placeCases.every(caseComplete);
+              const current = inTown ? place.id === "school" : placeCases.some(id => caseUnlocked(id) || caseComplete(id));
+              const locked = !current;
+              const badge = campusNumberPositions[place.id];
               const marker = locked ? '<span class="pin-lock"></span>' : done ? "✓" : visit || current ? "✦" : "·";
               return `<button class="map-pin${inTown ? "" : " campus-pin"}${current ? " lit" : ""}${locked ? " locked" : ""}"
                  style="--x:${place.x}%;--y:${place.y}%"
                 type="button" data-place="${place.id}" aria-label="${place.label}${locked ? ", locked, coming soon" : caseId ? ", " + caseStatus(caseId) : visit ? ", explored" : ""}">
-                ${inTown || marker !== "·" ? `<span class="pin-dot" aria-hidden="true">${marker}</span>` : ""}
+                ${inTown ? `<span class="pin-dot" aria-hidden="true">${marker}</span>` : ""}
                 ${inTown ? `<span class="pin-label">${place.label}</span>` : ""}
-              </button>`;
+              </button>${!inTown && badge ? `<span class="campus-number-overlay${locked ? " is-locked" : done ? " is-done" : " is-open"}" style="--number-x:${badge[1]}%;--number-y:${badge[2]}%" aria-hidden="true"><span class="campus-number">${badge[0]}</span>${locked ? `<span class="campus-status-icon"><span class="pin-lock"></span></span>` : done ? `<span class="campus-status-icon campus-check">✓</span>` : ""}</span>` : ""}`;
             }).join("")}
             <div class="mini-anchor" style="left:${x}%;top:${y}%">${miniAvatar()}</div>
           </div>
