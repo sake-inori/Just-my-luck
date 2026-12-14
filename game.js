@@ -42,7 +42,7 @@ const campusStart = { x: 3, y: 48.1 };
 // Coordinates are percentages of the wide campus illustration.
 const campus = [
   { id: "classroom", label: "Classroom", x: 12.1, y: 50.5, zone: [3, 51.2, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "Two Spirit Week cases: a hot water burn and a small cut." },
-  { id: "cafeteria", label: "Restaurant", x: 25.3, y: 45.9, zone: [10.3, 10.6, 34.4, 43.6], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
+  { id: "cafeteria", label: "Cafeteria", x: 25.3, y: 45.9, zone: [10.3, 10.6, 34.4, 43.6], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
   { id: "gym", label: "Gym", x: 38.5, y: 47.8, zone: [32.8, 48.2, 62.6, 92.5], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
   { id: "field", label: "Athletic Field", x: 52.3, y: 43.1, zone: [33.5, 3.5, 64.8, 40.5], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
   { id: "lab", label: "Science Lab", x: 71.3, y: 46.8, zone: [65.7, 47.5, 93.8, 92.5], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
@@ -322,7 +322,6 @@ function mapView(kind) {
         <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
           <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
             <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : `${kind}.jpg`)}" alt="" draggable="false">
-            ${inTown ? "" : '<span class="campus-restaurant-label" aria-hidden="true">Restaurant</span>'}
             <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
             ${places.map((place) => {
               const visit = !inTown && state.visited.includes(place.id);
@@ -944,7 +943,7 @@ function render(focusMain = false) {
     revealCampusPosition(app.querySelector("#map-stage"), state.positions[state.screen].x);
   }
   if (focusMain) {
-    document.querySelector(state.screen === "account" ? "#account-email" : state.screen === "town" ? "#map-stage" : "#main").focus({ preventScroll: true });
+    document.querySelector(state.screen === "account" ? "#account-email" : (state.screen === "town" || state.screen === "campus") ? "#map-stage" : "#main").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
 }
