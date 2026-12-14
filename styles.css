@@ -977,24 +977,44 @@ dialog.account-drawer {
 
 
 
-/* Opaque navigation bars; the campus returns to a framed, wide map. */
+/* Solid navigation bars and a campus map contained within the visible window. */
 #app:has(> .map-screen.town) > .app-header,
 #app:has(> .map-screen.campus) > .app-header {
-  background: #fffdf7; border-bottom: 1px solid var(--rule);
-  backdrop-filter: none;
+  background: #fffdf7; border-bottom: 1px solid var(--rule); backdrop-filter: none;
 }
 #app:has(> .map-screen.town) > .app-header { pointer-events: auto; }
 #app:has(> .map-screen.campus) {
-  display: flex; flex-direction: column; height: auto; min-height: 100dvh; overflow: visible;
+  display: flex; flex-direction: column; height: 100dvh; min-height: 0; overflow: hidden;
 }
+#app:has(> .map-screen.campus) > .app-header { flex: none; }
 .map-screen.campus.shell {
-  display: block; width: calc(100% - clamp(16px, 2vw, 32px)); max-width: none;
-  margin-inline: auto; padding-block: 8px 14px;
+  display: flex; flex-direction: column; flex: 1 1 0; min-height: 0;
+  width: calc(100% - clamp(16px, 2vw, 32px)); max-width: none;
+  margin-inline: auto; padding-block: 8px 10px;
 }
-.map-screen.campus .map-heading { margin-bottom: 8px; }
-.map-screen.campus .map-main { display: block; }
-.map-screen.campus .map-viewport { display: block; overflow-x: auto; container-type: normal; }
+.map-screen.campus .map-heading { flex: none; margin-bottom: 8px; }
+.map-screen.campus .map-main {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; flex: 1 1 0;
+  min-height: 0; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.map-screen.campus .map-viewport {
+  display: grid; place-items: center; min-height: 0; min-width: 0;
+  overflow: hidden; container-type: size;
+}
 .map-screen.campus .map-stage {
-  width: min(100%, max(680px, calc(200dvh - 200px))); min-width: 680px;
-  height: auto; aspect-ratio: 2 / 1; margin-inline: auto; border-radius: 17px;
+  width: min(100cqw, calc(2 * 100cqh)); min-width: 0; max-width: 100%;
+  height: auto; aspect-ratio: 2 / 1; border-radius: 17px; margin: 0;
 }
+.map-screen.campus .map-controls { flex: none; padding-block: 6px 0; }
+@media (max-height: 520px) {
+  .map-screen.campus .map-heading .section-title h1 { font-size: clamp(1.2rem, 4.8dvh, 2rem); }
+  .map-screen.campus .map-heading .section-title p { margin-block: 2px; }
+}
+/* Move the full-size town artwork lower, using the space hidden by the
+   solid header as additional crop room; keep marker geometry aligned. */
+@media (min-aspect-ratio: 3/2) {
+  .map-screen.town .map-stage {
+    transform: translate(-50%, calc(-50% + clamp(0px, calc(33.3333vw - 50dvh + 64px), 112px)));
+  }
+}
+.map-screen.town .map-art { filter: contrast(1.025); }
