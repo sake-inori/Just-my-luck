@@ -952,3 +952,16 @@ dialog.account-drawer {
 @media (max-width: 420px) {
   .map-screen.town .map-controls { border-radius: 18px; line-height: 1.2; }
 }
+
+
+/* Keep the expanded character controls reachable on short laptop viewports. */
+@media (min-width: 601px) and (max-height: 850px) {
+  .character-scene .character-setup {
+    gap: .52rem;
+    padding-block: clamp(3rem, 8dvh, 4.25rem) .6rem;
+  }
+  .character-scene .section-title h1 { font-size: clamp(2.15rem, 5.3vw, 4.2rem); }
+  .character-scene .character-art { height: clamp(14rem, 47.5dvh, 26rem); }
+  .character-scene .character-form:not([hidden]) { gap: .35rem; }
+  .character-scene .character-form input, .character-scene .character-form .primary { min-height: 52px; padding-block: 8px; }
+}
