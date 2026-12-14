@@ -627,3 +627,40 @@
   padding:clamp(1.7rem,5.8dvh,3.2rem) clamp(1.7rem,5.8vw,4.8rem);
 }
 @media(prefers-reduced-motion:reduce) { .ce-practice-contact-burn .ce-injury-reveal { animation:none; } .ce-ointment-on-cut { animation:none; display:none; } }
+
+/* Show the artwork's original foot-to-foot contact below the rebound. */
+.scenario-main .ce-gym-impact { background-position:center,right bottom; background-size:auto,cover; }
+.scenario-main .ce-gym-impact .bh-dialogue { width:min(48%,34rem); margin-left:0; margin-right:auto; align-self:end; }
+@media(max-width:760px) { .scenario-main .ce-gym-impact { background-position:center,right bottom; } .scenario-main .ce-gym-impact .bh-dialogue { width:100%; align-self:start; } }
+/* Five interactive gym scenes; no quiz overlays. */
+.ankle-wide-scene { background:transparent; }
+.ankle-wide-scene::after { display:none; }
+.ankle-leo-person { position:absolute; bottom:2%; left:36%; height:88%; width:auto; aspect-ratio:2/3; transform:translateX(-50%); z-index:2; }
+.ankle-leo-person > img,.ankle-person-button img,.ankle-coach-person img { width:100%; height:100%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 6px 8px #49301f48); }
+.ankle-person-button,.ankle-coach-person { background:none; border:none; padding:0; cursor:pointer; }
+.ankle-person-button { width:100%; height:100%; }
+.ankle-coach-person { position:absolute; z-index:3; right:8%; bottom:2%; height:92%; width:auto; aspect-ratio:2/3; }
+.ankle-coach-person span { position:absolute; bottom:2%; left:50%; transform:translateX(-50%); white-space:nowrap; padding:.35rem .65rem; background:#fff7dc; color:#4b3527; border:1px solid #d5ab60; border-radius:.5rem; font-weight:800; }
+.ankle-active-person img { filter:drop-shadow(0 0 5px #fff4bc) drop-shadow(0 0 10px #f6be5b); }
+.ankle-person-button:hover img,.ankle-coach-person:not(:disabled):hover img { filter:drop-shadow(0 0 10px #ffd363) drop-shadow(0 0 4px #fff3cc); }
+.ankle-wide-scene:has(.ankle-person-button) .ankle-leo-person,.ankle-wide-scene:has(.ankle-ems-banner) .ankle-leo-person { left:50%; }
+.ankle-inspect-target { position:absolute; z-index:4; left:72%; top:83%; transform:translate(-50%,-50%); width:28%; aspect-ratio:1; border:2px dashed #ffda78; border-radius:50%; background:#ffdf6c25; cursor:pointer; box-shadow:0 0 0 3px #fff4dc66; animation:bh-pulse 1.4s ease-in-out infinite; }
+.ankle-inspect-target span { position:absolute; top:96%; left:50%; transform:translateX(-50%); font-weight:800; font-size:.8rem; white-space:nowrap; color:#4e3627; background:#fff9e9; border:1px solid #dab780; border-radius:.45rem; padding:.2rem .45rem; }
+.ankle-close-scene .ankle-treatment-leg { width:86%; left:7%; top:50%; transform:translateY(-50%); }
+.ankle-close-scene .ankle-treatment-leg > img,.ankle-close-scene .ankle-treatment-leg > svg { width:100%; height:auto; display:block; }
+.ankle-zoom-inspect .ankle-treatment-leg { animation:ankle-inspect-zoom .65s ease-out both; }
+@keyframes ankle-inspect-zoom { from { opacity:0;transform:translateY(-50%) scale(.7); } to { opacity:1;transform:translateY(-50%) scale(1); } }
+.ankle-bruising-highlight { position:absolute; left:64%; top:53%; width:15%; height:45%; transform:translate(-50%,-50%); border-radius:50%; border:2px dashed #ffdc86; background:radial-gradient(ellipse,#875bc830,transparent 65%); animation:bh-pulse 1.4s ease-in-out infinite; pointer-events:none; }
+.ankle-treatment-leg .ce-drop-slot { border:2px dashed #f5cf77; background:#ffe5a529; }
+.ankle-treatment-leg .ce-drop-slot.filled { border-color:transparent; background:transparent; }
+.ankle-treatment-leg .ce-slot-left { top:10%; left:63%; }
+.ankle-treatment-leg .ce-slot-right { top:91%; left:63%; }
+.ankle-treatment-leg .ce-towel-on { left:63%; width:22%; }
+.ankle-treatment-leg .ce-towel-on.left { top:10%; }
+.ankle-treatment-leg .ce-towel-on.right { top:91%; }
+.ankle-treatment-leg .ce-slot-ankle { left:64%; top:53%; z-index:3; }
+.ankle-treatment-leg .ce-pack-on { left:64%; top:53%; width:16%; }
+.ankle-wrap-target { position:absolute; bottom:4%; left:4%; z-index:5; width:19%; border:2px dashed #ffd777; background:#fff6e2eb; color:#573c2e; }
+.ankle-wrap-target img,.ankle-wrap-target svg { width:100%; height:auto; max-height:13dvh; object-fit:contain; }
+.ankle-ems-banner { position:absolute; top:5%; right:4%; padding:.45rem .7rem; border-radius:.65rem; color:#4c3627; background:#fff6e0ed; border:1px solid #d6aa66; font-weight:800; }
+@media(prefers-reduced-motion:reduce) { .ankle-inspect-target,.ankle-bruising-highlight,.ankle-zoom-inspect .ankle-treatment-leg { animation:none; } }
