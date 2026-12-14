@@ -208,6 +208,7 @@ function lastNpc(def, lines, upTo) {
   return def.npc;
 }
 
+const caseBackButton = () => `<button type="button" class="secondary case-back" data-action="leave-story" aria-label="Back to campus map"><span aria-hidden="true">←</span> Back</button>`;
 function caseStage(def, line, inner, { npc, extraClass = "" } = {}) {
   const speaking = line?.who;
   const right = speaking && CAST[speaking] ? speaking : npc || def.npc;
@@ -218,7 +219,7 @@ function caseStage(def, line, inner, { npc, extraClass = "" } = {}) {
   return `${header('<button class="crumb" data-action="leave-story">Campus map</button>')}
   <main id="main" class="scenario-main" tabindex="-1">
     <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""}${burnSplash ? " ce-burn-splash" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg)}')">
-      <div class="scenario-heading"><p>${def.place}</p><h1>${def.title}</h1></div>
+      <div class="scenario-heading"><p>${def.place}</p><h1>${def.title}</h1></div>${caseBackButton()}
       ${line?.burst ? `<div class="bh-burst" aria-hidden="true"><span>${line.burst}</span></div>` : ""}
       ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
       ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") ? "" : actorHtml("npc", right, npcMood, speaking === right || Boolean(line?.all))}
@@ -366,6 +367,7 @@ function practiceView(def, run) {
   const notice = run.notice ? `<div class="bh-notice ${run.notice.kind}" role="alert"><strong>${run.notice.title}</strong> ${escapeHtml(run.notice.text)}</div>` : "";
   return `${header('<button class="crumb" data-action="leave-story">Campus map</button>')}
   <main id="main" class="bh-practice ce-practice-${def.id}" tabindex="-1" aria-label="${def.title} hands-on practice">
+    <div class="case-practice-heading"><div><p>${def.place}</p><h1>${def.title}</h1></div>${caseBackButton()}</div>
     <div class="bh-play" style="--bh-bg:url('${asset(def.bg)}')">
       <div class="bh-field${run.shake ? " bh-fx-shake" : ""}" id="ce-field">${P.field(run)}</div>
       <aside class="bh-side">
@@ -443,16 +445,15 @@ function caseDoneView(def, run) {
   const ended = state.story.ended || { newBadges: [] };
   const extra = def.practice.doneNote?.(run) || "";
   const closing = def.done;
+  const displayedBadges = badges.filter((badge) => (badge.requires.length === 1 && badge.requires[0] === def.id) || (ended.newBadges || []).includes(badge.id));
   return `${header('<button class="crumb" data-action="leave-story">Campus map</button>')}
   <main id="main" class="scenario-main" tabindex="-1">
     <article class="bh-stage bh-result" style="--bh-bg:url('${asset(def.doneScene && ART_READY.has(def.doneScene) ? def.doneScene : def.bg)}')">
-      <div class="scenario-heading"><p>${def.place}</p><h1>Case complete</h1></div>
-      ${actorHtml("you", "you", "relieved", false)}
-      ${actorHtml("npc", closing[0].who, closing[0].mood, true)}
+      <div class="scenario-heading"><p>${def.place}</p><h1>Case complete</h1></div>${caseBackButton()}
       <section class="scenario-dialogue bh-dialogue case-result-board" aria-label="Case results">
         <div class="case-result-rewards">
           <p class="bh-stars" aria-label="${stars} of 3 stars">${Array.from({length:3}, (_, i) => `<span class="case-result-star ${i < stars ? "is-earned" : "is-unearned"}" style="--star-index:${i}" aria-hidden="true">${i < stars ? "★" : "☆"}</span>`).join("")}</p>
-          ${ended.newBadges?.length ? `<ul class="scenario-badges case-result-badges" aria-label="New badges">${ended.newBadges.map((b) => badgeCard(badges.find((x) => x.id === b) || b)).join("")}</ul>` : ""}
+          ${displayedBadges.length ? `<ul class="scenario-badges case-result-badges" aria-label="Case badges">${displayedBadges.map((badge) => badgeCard(badge)).join("")}</ul>` : ""}
         </div>
         <div class="case-result-content" tabindex="0" aria-label="Case summary and first-aid reminders">
           ${closing.map(caseLineHtml).join("")}
@@ -470,7 +471,7 @@ function caseFailView(def, run) {
   return `${header('<button class="crumb" data-action="leave-story">Campus map</button>')}
   <main id="main" class="scenario-main" tabindex="-1">
     <article class="bh-stage bh-result" style="--bh-bg:url('${asset(def.bg)}')">
-      <div class="scenario-heading"><p>${def.place}</p><h1>Someone Had to Step In</h1></div>
+      <div class="scenario-heading"><p>${def.place}</p><h1>Someone Had to Step In</h1></div>${caseBackButton()}
       ${actorHtml("you", "you", "worried", false)}
       ${actorHtml("npc", def.fail.who, def.fail.mood || "concerned", true)}
       <section class="scenario-dialogue bh-dialogue">

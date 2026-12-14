@@ -10,6 +10,7 @@ const BURN_ARM_W = 46;                 // arm width, % of the field
 const BURN_SPOT = { x: 38.5, y: 42 };  // burn centre inside burn-forearm.png, %
 const BURN_SNAP = BURN_STREAM_X - BURN_ARM_W * BURN_SPOT.x / 100;
 const BURN_TEMPS = ["Icy", "Cold", "Cool", "Cool", "Lukewarm", "Warm", "Hot"];
+const burnTempIndex = (value) => Math.max(0, Math.min(6, Math.round(Number(value))));
 const BURN_WATER = ["#d9f6ff", "#8fd0fa", "#a6e1f5", "#a6e1f5", "#f5dc8a", "#f5a964", "#ec6a52"];
 const BURN_TEMP_TIPS = {
   0: "Icy water can hurt skin that's already burned too. Aim for cool, not cold.",
@@ -146,9 +147,9 @@ registerCase({
     input(run, el) {
       if (el.id !== "ce-temp") return;
       run.p.temp = Number(el.value);
-      document.querySelector("#ce-temp-label").textContent = BURN_TEMPS[run.p.temp];
-      el.setAttribute("aria-valuetext", BURN_TEMPS[run.p.temp]);
-      document.querySelector(".ce-burn-field")?.style.setProperty("--water", BURN_WATER[run.p.temp]);
+      document.querySelector("#ce-temp-label").textContent = BURN_TEMPS[burnTempIndex(run.p.temp)];
+      el.setAttribute("aria-valuetext", BURN_TEMPS[burnTempIndex(run.p.temp)]);
+      document.querySelector(".ce-burn-field")?.style.setProperty("--water", BURN_WATER[burnTempIndex(run.p.temp)]);
       persist();
     },
     canHold: (run, id) => id === "faucet" && run.p.step === 3 && !run.p.water,
@@ -230,7 +231,7 @@ function burnField(run) {
   const pct = p.cooled / BURN_COOL_SECONDS;
   const bandArt = p.wrist !== "off" && ART_READY.has("burn-forearm-wristband.png");
   const armFile = bandArt ? "burn-forearm-wristband.png" : "burn-forearm.png";
-  return `<div class="ce-burn-field" style="--water:${BURN_WATER[temp]};--heat:${p.heat.toFixed(2)}">
+  return `<div class="ce-burn-field" style="--water:${BURN_WATER[burnTempIndex(temp)]};--heat:${p.heat.toFixed(2)}">
     <img class="bh-sink" src="${asset("burn-sink-sprite.png")}" alt="Classroom sink">
     <span class="bh-stream${p.water ? " on" : ""}${p.placed ? " short" : ""}${p.step === 2 && run.picked === "arm" ? " target" : ""}"
       ${p.step === 2 ? 'data-drop="stream" role="button" tabindex="0" aria-label="Water stream"' : ""}></span>
@@ -264,9 +265,9 @@ function burnPanel(run) {
   }
   if (p.step === 1) {
     return `<h2>Set the water temperature</h2><p>Drag the slider left or right to adjust the water temperature. Aim for the marked cool range.</p>
-      ${`<div class="bh-dial ce-temp-dial"><label for="ce-temp">Water: <output id="ce-temp-label">${BURN_TEMPS[p.temp]}</output></label>
-        <div class="ce-temp-wrap"><span class="ce-temp-aim" aria-hidden="true">Aim here</span>
-        <input id="ce-temp" class="ce-temp" type="range" min="0" max="6" step="1" value="${p.temp}" aria-valuetext="${BURN_TEMPS[p.temp]}"></div>
+      ${`<div class="bh-dial ce-temp-dial"><label for="ce-temp">Water: <output id="ce-temp-label">${BURN_TEMPS[burnTempIndex(p.temp)]}</output></label>
+        <div class="ce-temp-wrap"><span class="ce-temp-aim" aria-hidden="true">Cool range</span><span class="ce-temp-bracket" aria-hidden="true"></span>
+        <input id="ce-temp" class="ce-temp" type="range" min="0" max="6" step="0.01" value="${p.temp}" aria-valuetext="${BURN_TEMPS[burnTempIndex(p.temp)]}"></div>
         <div class="ce-temp-scale" aria-hidden="true"><span>Icy</span><span>Hot</span></div>
         ${ceButton("confirm-temp", "Use this temperature")}</div>`}`;
   }
@@ -297,7 +298,7 @@ function burnAction(run, action) {
       if (p.step !== 1) return false;
       p.dialOpen = true; run.notice = null; return;
     case action === "confirm-temp": {
-      const t = p.temp;
+      const t = burnTempIndex(p.temp);
       if (t === 2 || t === 3) { p.step = 2; p.dialOpen = false; caseNote(run, "Cool, not cold. Right for a burn.", "good"); }
       else if (t >= 5) caseWarn(run, "hot", BURN_TEMP_TIPS[t], "The water was set to warm or hot again after a warning.", "Cool, not cold and not warm. Use the marked range on the dial.");
       else if (t === 0) caseWarn(run, "icy", BURN_TEMP_TIPS[0]);

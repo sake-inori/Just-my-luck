@@ -499,3 +499,24 @@
   box-shadow:0 12px 28px #3b241f60;
   padding:clamp(.45rem,1.1dvh,.9rem);
 }
+
+/* Smooth native range with visible target interval (1.5–3.5 of 0–6). */
+.ce-temp-wrap { position:relative; padding-top:1.4rem; }
+.ce-temp-wrap .ce-temp { position:relative; z-index:2; touch-action:none; }
+.ce-temp-wrap .ce-temp-aim { position:absolute; top:0; left:25%; width:33.333%; height:auto; color:#356c53!important; font-size:.8rem; white-space:nowrap; }
+.ce-temp-bracket { position:absolute; z-index:3; pointer-events:none; left:calc(15px + (100% - 30px)*.25); width:calc((100% - 30px)/3); top:calc(1.4rem + 8px); height:28px; border:2px solid #397b50; border-radius:6px; }
+.ce-temp::-webkit-slider-runnable-track { background:linear-gradient(90deg,#bfefff 0%,#5bb8f5 23%,#51bd9a 25%,#51bd9a 58.33%,#f5d76e 60%,#f39c4a 80%,#e0483e 100%); }
+.ce-temp::-moz-range-track { background:linear-gradient(90deg,#bfefff 0%,#5bb8f5 23%,#51bd9a 25%,#51bd9a 58.33%,#f5d76e 60%,#f39c4a 80%,#e0483e 100%); }
+.case-back { position:absolute; top:clamp(8px,1.5dvh,18px); right:clamp(8px,1.5vw,20px); z-index:8; gap:.4rem; min-height:40px; padding:.45rem .85rem; background:#fff8ea; border:1px solid #d8b98d; color:#5a422f; }
+.scenario-main .scenario-heading { max-width:calc(100% - 110px); }
+.bh-practice { display:grid; grid-template-rows:auto minmax(0,1fr); gap:clamp(6px,1dvh,12px); }
+.case-practice-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 .25rem; }
+.case-practice-heading p { font-size:.72rem; font-weight:800; color:#735b48; text-transform:uppercase; letter-spacing:.05em; }
+.case-practice-heading h1 { font-size:clamp(1.25rem,3.4dvh,2.2rem); color:#382e32; }
+.case-practice-heading .case-back { position:static; flex:none; }
+.bh-practice .bh-field { width:min(100%,calc((100dvh - 142px)*1.6)); }
+.case-result-board .case-result-rewards { flex-wrap:nowrap; }
+.case-result-board .case-result-badges { flex-wrap:nowrap; flex:1 1 auto; overflow-x:auto; justify-content:flex-end; }
+.case-result-badges .reward-card { flex:none; }
+.scenario-main .bh-result .case-result-board { align-self:center; }
+@media(max-width:760px) { .bh-practice .bh-field { width:min(100%,calc((100dvh - 112px)*.68)); } }
