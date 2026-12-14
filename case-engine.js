@@ -218,7 +218,7 @@ function caseStage(def, line, inner, { npc, extraClass = "" } = {}) {
   const burnSplash = def.id === "cafeteria" && line?.burst === "SPLASH!" && line?.scene === "burn-accident.jpg";
   return `${header('<button class="crumb" data-action="leave-story">Campus map</button>')}
   <main id="main" class="scenario-main" tabindex="-1">
-    <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""}${line?.burst ? " ce-burn-splash" : ""}${def.id === "gym" && /^THUD/i.test(line?.burst || "") ? " ce-gym-impact" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg)}')">
+    <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""}${line?.burst ? " ce-burn-splash" : ""}${def.id === "gym" && /^THUD/i.test(line?.burst || "") ? " ce-gym-impact" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg === "scene-classroom.jpg" ? "scene-classroom-dialogue-hd.jpg" : def.bg === "scene-gym.jpg" ? "scene-gym-dialogue-hd.jpg" : def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>${def.title}</h1></div>${caseBackButton()}
       ${line?.burst ? `<div class="bh-burst" aria-hidden="true"><span>${line.burst}</span></div>` : ""}
       ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") || (def.id === "gym" && /^THUD/i.test(line?.burst || "")) ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
