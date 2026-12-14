@@ -681,3 +681,20 @@
   outline:0; box-shadow:0 8px 24px #4b372019;
   padding:clamp(.7rem,1.6dvh,1.2rem);
 }
+
+/* Three precise inspection points, with short explanatory popups. */
+.ankle-clue-point { position:absolute; z-index:5; left:var(--clue-x); top:var(--clue-y); transform:translate(-50%,-50%); width:clamp(26px,4.5cqw,42px); aspect-ratio:1; padding:0; border-radius:50%; border:2px solid #fff8dd; background:#bc813b; color:#fff; font-weight:900; font-size:1.1rem; cursor:pointer; box-shadow:0 0 0 4px #ffd77a66; }
+.ankle-clue-point:hover,.ankle-clue-point:focus-visible { background:#a86e26; box-shadow:0 0 0 5px #ffdc80aa; }
+.ankle-clue-point.explored { background:#5b8d62; box-shadow:0 0 0 3px #b1d3a266; }
+.ankle-clue-point span { position:absolute; left:50%; bottom:calc(100% + 5px); transform:translateX(-50%); background:#fff8e9; border:1px solid #dbbe94; color:#4e3827; padding:.18rem .4rem; border-radius:.4rem; font-size:clamp(.68rem,1.5dvh,.85rem); font-weight:800; white-space:nowrap; }
+.ankle-clue-popup { position:absolute; left:3%; top:4%; max-width:46%; z-index:6; background:#fff8e9f5; border:2px solid #dbbe94; border-radius:.65rem; padding:.55rem .7rem; color:#3b2a22; box-shadow:0 4px 12px #3a2b2340; animation:ankle-clue-in .24s ease-out both; }
+.ankle-clue-popup p { margin:.2rem 0 0; font-size:clamp(.85rem,1.8dvh,1rem); color:#3b2a22; line-height:1.35; }
+@keyframes ankle-clue-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1;transform:none; } }
+.ankle-treatment-leg .ankle-supported-art { animation:ankle-supported-in .32s ease-out both; }
+@keyframes ankle-supported-in { from { opacity:.5; } to { opacity:1; } }
+.ankle-hold-wrap { position:absolute; touch-action:none; user-select:none; overflow:visible; }
+.ankle-hold-wrap .bh-ring { inset:-7%; z-index:1; }
+.ankle-wrap-stack { width:100%; position:relative; display:grid; place-items:center; }
+.ankle-wrap-stack > img,.ankle-wrap-stack > svg { grid-area:1/1; width:85%; }
+.ankle-wrap-stack > img:nth-child(2),.ankle-wrap-stack > svg:nth-child(2) { transform:rotate(-13deg) translateY(15%); opacity:.88; }
+@media(prefers-reduced-motion:reduce) { .ankle-clue-popup,.ankle-treatment-leg .ankle-supported-art { animation:none; } }

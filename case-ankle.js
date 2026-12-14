@@ -8,7 +8,8 @@
    checking and reassure; move only if trained.
    ===================================================================== */
 
-const ankleFresh = () => ({ flow: 2, step: 1, inspecting: false, pending: 0, toldCoach: false, towels: {left:false,right:false}, usedTowels: [], wrapped:false, packOn:false, monitored:false, pain:8, arrived:false });
+const ANKLE_INSPECTION = { swelling:{label:"Swelling",x:60,y:34,text:"The area around Leo’s ankle looks puffy and swollen."}, bruising:{label:"Bruising",x:65,y:63,text:"Purple discoloration is visible near the injured ankle."}, position:{label:"Foot position",x:82,y:46,text:"His foot is resting at an unusual angle. Do not move or try to straighten it."} };
+const ankleFresh = () => ({ flow: 3, step: 1, inspecting: false, inspectClues:[], lastClue:null, clothPlaced:false, pending: 0, toldCoach: false, towels: {left:false,right:false}, usedTowels: [], wrapped:false, packOn:false, monitored:false, pain:8, arrived:false });
 
 registerCase({
   id: "gym",
@@ -47,7 +48,7 @@ registerCase({
     ]
   },
 
-  ask: { who: "leo", mood: "stubborn", text: "Come on, I've rolled it before. Can't I just walk it off?", placeholder: "Type what you'd say to Leo…" },
+  ask: { who: "leo", mood: "curious", text: "Come on, I've rolled it before. Can't I just walk it off?", placeholder: "Type what you'd say to Leo…" },
   grade(t) {
     const still = /\b(don'?t|do not|no|never|shouldn'?t|can'?t|stop)\b[^.!?]{0,30}\b(walk|stand|move|get up|put weight|weight on)|\b(stay|keep|sit)\b[^.!?]{0,20}\b(still|down|put|there|here|where you are)|\bstay still\b/.test(t);
     const why = /\b(broken|break|fracture|worse|damage|hurt (it )?more|injur|bone|pop|serious|crooked|can'?t tell)/.test(t);
@@ -78,19 +79,22 @@ registerCase({
     startLabel: "Take charge",
     steps: ["Inspect the ankle", "Alert Coach Miller", "Support the ankle", "Apply a wrapped cold pack", "Monitor and reassure Leo"],
     fresh: ankleFresh,
-    stepIndex(run) { if (run.p.flow !== 2) run.p = ankleFresh(); return run.p.step - 1; },
+    stepIndex(run) { if (run.p.flow !== 3) run.p = ankleFresh(); return run.p.step - 1; },
     meter: (run) => ({ label: "Leo's pain", value: run.p.pain }),
     field: ankleField,
     panel: anklePanel,
     tray: ankleTray,
     action: ankleAction,
     drop: ankleDrop,
+    canHold: (run,id) => id === "wrap-cloth" && run.p.step === 4 && run.p.clothPlaced && !run.p.wrapped,
+    holdDone(run,id) { if (id !== "wrap-cloth") return; run.p.wrapped = true; caseNote(run,"The clean cloth is wrapped around the cold pack. Place it gently over the injury.","good"); },
+    holdShort(run,id) { if (id === "wrap-cloth") caseNote(run,"Keep holding until the wrapping progress ring fills."); },
     ticking: (run) => run.phase === "practice" && run.p.pending > 0,
     tick(run, dt) {
       const p = run.p;
       p.pending = Math.max(0, p.pending - dt);
       if (p.pending > 0) return null;
-      if (p.step === 1 && p.inspecting) { p.step = 2; run.notice = null; }
+      if (p.step === 1 && p.inspecting && p.inspectClues.length === Object.keys(ANKLE_INSPECTION).length) { p.step = 2; run.notice = null; }
       else if (p.step === 2 && p.toldCoach) { p.step = 3; run.notice = null; }
       else if (p.step === 3 && p.towels.left && p.towels.right) { p.step = 4; run.notice = null; }
       else if (p.step === 4 && p.packOn) { p.step = 5; run.notice = null; }
@@ -131,37 +135,39 @@ function ankleField(run) {
   }
   return `<div class="ce-ankle-field ankle-close-scene ${p.step === 1 ? "ankle-zoom-inspect" : ""}">
     <div class="ce-leg ankle-treatment-leg">
-      ${CASE_ART.leg(p)}
-      ${p.step === 1 ? `<span class="ankle-bruising-highlight" aria-hidden="true"></span>` : ""}
-      ${p.step === 3 ? `<span class="ce-drop-slot ce-slot-left${p.towels.left ? " filled" : ""}" data-drop="left" role="button" tabindex="0" aria-label="Support above the ankle"></span><span class="ce-drop-slot ce-slot-right${p.towels.right ? " filled" : ""}" data-drop="right" role="button" tabindex="0" aria-label="Support below the ankle"></span>` : ""}
-      ${p.towels.left ? `<span class="ce-towel-on left">${CASE_ART["item-towel"]()}</span>` : ""}
-      ${p.towels.right ? `<span class="ce-towel-on right">${CASE_ART["item-towel"]()}</span>` : ""}
+      ${p.towels.left && p.towels.right ? `<img class="ce-ph ankle-supported-art" src="${asset("ankle-leo-leg-supported.png")}" alt="Leo’s ankle supported by two towels">` : CASE_ART.leg(p)}
+      ${p.step === 1 ? Object.entries(ANKLE_INSPECTION).map(([id,c]) => `<button class="ankle-clue-point${p.inspectClues.includes(id) ? " explored" : ""}" type="button" style="--clue-x:${c.x}%;--clue-y:${c.y}%" data-ce="inspect-${id}" aria-label="Inspect ${c.label}">${p.inspectClues.includes(id) ? "✓" : "+"}<span>${c.label}</span></button>`).join("") : ""}
+      ${p.step === 3 && !(p.towels.left && p.towels.right) ? `<span class="ce-drop-slot ce-slot-left${p.towels.left ? " filled" : ""}" data-drop="left" role="button" tabindex="0" aria-label="Support above the ankle"></span><span class="ce-drop-slot ce-slot-right${p.towels.right ? " filled" : ""}" data-drop="right" role="button" tabindex="0" aria-label="Support below the ankle"></span>` : ""}
+      ${p.towels.left && !p.towels.right ? `<span class="ce-towel-on left">${CASE_ART["item-towel"]()}</span>` : ""}
+      ${p.towels.right && !p.towels.left ? `<span class="ce-towel-on right">${CASE_ART["item-towel"]()}</span>` : ""}
       ${p.step === 4 && !p.packOn ? `<span class="ce-drop-slot ce-slot-ankle" data-drop="ankle" role="button" tabindex="0" aria-label="Place wrapped cold pack over injured area"></span>` : ""}
       ${p.packOn ? `<span class="ce-pack-on">${CASE_ART["item-wrapped"]()}</span>` : ""}
     </div>
-    ${p.step === 4 && !p.wrapped ? `<button class="ankle-wrap-target bh-item" type="button" data-drop="icepack" data-drag="icepack" aria-label="Cold pack, drop cloth here to wrap">${CASE_ART["item-icepack"]()}<span>Wrap here</span></button>` : ""}
+    ${p.step === 1 && p.lastClue ? `<div class="ankle-clue-popup" role="status"><strong>${ANKLE_INSPECTION[p.lastClue].label}</strong><p>${ANKLE_INSPECTION[p.lastClue].text}</p></div>` : ""}
+    ${p.step === 4 && !p.wrapped ? (p.clothPlaced ? `<button class="ankle-wrap-target bh-item ankle-hold-wrap" type="button" data-hold="wrap-cloth" data-hold-ms="1400" aria-label="Press and hold to wrap the cold pack"><span class="bh-ring" style="--p:0"></span><div class="ankle-wrap-stack">${CASE_ART["item-icepack"]()}${CASE_ART["item-thin-towel"]()}</div><span>Hold to wrap</span></button>` : `<button class="ankle-wrap-target bh-item" type="button" data-drop="icepack" data-drag="icepack" aria-label="Cold pack, drop cloth here to wrap">${CASE_ART["item-icepack"]()}<span>Wrap here</span></button>`) : ""}
   </div>`;
 }
 
 function anklePanel(run) {
   const p = run.p;
-  if (p.step === 1) return p.inspecting ? "<h2>Inspect the ankle</h2><p>Leo’s ankle is swollen and bruised. He may have a fracture.</p><p>Do not move or touch the injury to test it.</p>" : "<h2>Inspect the ankle</h2><p>Click Leo’s injured ankle to look closely without touching or moving it.</p>";
+  if (p.step === 1) return p.inspecting ? `<h2>Inspect the ankle</h2><p>Click the three highlighted areas to observe the injury without touching or moving it. (${p.inspectClues.length}/3)</p>${p.lastClue ? `<p><strong>${ANKLE_INSPECTION[p.lastClue].label}:</strong> ${ANKLE_INSPECTION[p.lastClue].text}</p>` : ""}${p.inspectClues.length === 3 ? "<p>Leo’s ankle is swollen and bruised. He may have a fracture.</p>" : ""}` : "<h2>Inspect the ankle</h2><p>Click Leo’s injured ankle to look closely without touching or moving it.</p>";
   if (p.step === 2) return p.toldCoach ? `<h2>Alert Coach Miller</h2><div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“Coach, I think Leo might have fractured his ankle.”</p></div>${sideSay("coach","alert","I’ll call 911. Keep Leo still and support his ankle while we wait.")}` : "<h2>Alert Coach Miller</h2><p>Click the highlighted Coach Miller to report the injury.</p>";
-  if (p.step === 3) return "<h2>Support the ankle</h2><p>Place one rolled towel on each side of the injured ankle. Keep the ankle exactly as it is.</p>";
-  if (p.step === 4) return p.packOn ? "<h2>Cold pack applied</h2><p>Keep the wrapped pack in place without pressure. In real life, remove it after no more than 20 minutes, or sooner if it causes pain.</p>" : `<h2>Apply a wrapped cold pack</h2><p>${p.wrapped ? "Gently place the wrapped pack over the injured area without pressing or moving the ankle." : "Drag the clean cloth onto the cold pack to wrap it. Never put an unwrapped cold pack directly on skin."}</p>`;
+  if (p.step === 3) return "<h2>Support the ankle</h2><p>Drag the two unfolded towels to the highlighted areas on either side of the injured ankle. Keep the ankle exactly as it is.</p>";
+  if (p.step === 4) return p.packOn ? "<h2>Cold pack applied</h2><p>Keep the wrapped pack in place without pressure. In real life, remove it after no more than 20 minutes, or sooner if it causes pain.</p>" : `<h2>Apply a wrapped cold pack</h2><p>${p.wrapped ? "Gently place the wrapped pack over the injured area without pressing or moving the ankle." : p.clothPlaced ? "Press and hold the cloth-covered pack until the ring fills to finish wrapping it." : "Drag the clean cloth onto the cold pack, then press and hold to wrap it. Never put an unwrapped cold pack directly on skin."}</p>`;
   return p.monitored ? `<h2>Monitor and reassure Leo</h2><div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“How is the pain? Can you feel your toes? Any numbness or tingling?”</p></div>${sideSay("leo","worried","It still hurts. My toes are tingly, but I can feel them.")}<div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“Stay still. Help is coming. I’ll stay with you.”</p></div><p>Keep Leo comfortable, monitor his condition, and stay with him until emergency medical help arrives. Report any changes in sensation, skin color, or pain to Coach Miller.</p>` : "<h2>Monitor and reassure Leo</h2><p>Click Leo to check his condition and reassure him while emergency help is on the way.</p>";
 }
 
 function ankleTray(run) {
   const p = run.p;
-  const items = p.step === 3 ? [["towel-a","Rolled towel 1","towel"],["towel-b","Rolled towel 2","towel"]].filter(([id]) => !p.usedTowels.includes(id)) : p.step === 4 && !p.packOn ? (p.wrapped ? [["wrapped","Wrapped cold pack","wrapped"]] : [["cloth","Clean cloth","thin-towel"]]) : [];
+  const items = p.step === 3 ? [["towel-a","Unfolded towel 1","unfolded-towel"],["towel-b","Unfolded towel 2","unfolded-towel"]].filter(([id]) => !p.usedTowels.includes(id)) : p.step === 4 && !p.packOn ? (p.wrapped ? [["wrapped","Wrapped cold pack","wrapped"]] : p.clothPlaced ? [] : [["cloth","Clean cloth","thin-towel"]]) : [];
   if (!items.length) return "";
-  return `<div class="bh-tray" aria-label="Supplies">${items.map(([id,label,art]) => `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${CASE_ART["item-" + art]()}<span>${label}</span></button>`).join("")}</div>`;
+  return `<div class="bh-tray" aria-label="Supplies">${items.map(([id,label,art]) => `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${art === "unfolded-towel" ? `<img class="ce-ph" src="${asset("ankle-item-unfolded-towel.png")}" alt="" draggable="false">` : CASE_ART["item-" + art]()}<span>${label}</span></button>`).join("")}</div>`;
 }
 
 function ankleAction(run, action) {
   const p = run.p;
-  if (action === "inspect-ankle" && p.step === 1 && !p.inspecting) { p.inspecting = true; p.pending = 2.8; run.notice = null; return; }
+  if (action === "inspect-ankle" && p.step === 1 && !p.inspecting) { p.inspecting = true; p.pending = 0; run.notice = null; return; }
+  if (action.startsWith("inspect-") && p.step === 1 && p.inspecting) { const id = action.slice(8); if (!ANKLE_INSPECTION[id]) return false; p.lastClue = id; if (!p.inspectClues.includes(id)) p.inspectClues.push(id); if (p.inspectClues.length === 3 && p.pending === 0) p.pending = 3.6; return; }
   if (action === "alert-coach" && p.step === 2 && !p.toldCoach) { p.toldCoach = true; p.pending = 5.2; run.notice = null; return; }
   if (action === "monitor-leo" && p.step === 5 && !p.monitored) { p.monitored = true; p.pending = 11; run.notice = null; return; }
   return false;
@@ -177,7 +183,7 @@ function ankleDrop(run, id, target) {
     return;
   }
   if (p.step === 4 && !p.packOn) {
-    if (id === "cloth" && target === "icepack" && !p.wrapped) { p.wrapped = true; caseNote(run,"The cold pack is wrapped. Place it gently over the injured area.","good"); return; }
+    if (id === "cloth" && target === "icepack" && !p.wrapped) { p.clothPlaced = true; caseNote(run,"The cloth is ready. Press and hold to wrap it around the cold pack.","good"); return; }
     if (id === "icepack" && target === "ankle" && !p.wrapped) return caseWarn(run,"iceSkin","Wrap the cold pack in a clean cloth before applying it to skin.");
     if (id === "wrapped" && target === "ankle" && p.wrapped) { p.packOn = true; p.pending = 1.3; p.pain = Math.max(5,p.pain - 1); caseNote(run,"Wrapped cold pack placed gently.","good"); return; }
     return caseNote(run,p.wrapped ? "Place the wrapped pack over the highlighted injury." : "Drag the clean cloth onto the cold pack first.");

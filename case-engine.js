@@ -108,6 +108,7 @@ const ART_READY = new Set([
   "jamie-chen-happy.png",
   "leo-brooks-pain.png",
   "leo-brooks-stubborn.png",
+  "leo-brooks-curious.png",
   "leo-brooks-scared.png",
   "leo-brooks-surprised.png",
   "leo-brooks-happy.png",
