@@ -667,3 +667,17 @@
 
 /* Preserve transparent board perimeter rather than flattening alpha onto white. */
 .scenario-main .bh-result .case-result-board { background-color:#f7e1b6; border:0; border-image:none; outline:0; box-shadow:none; }
+
+/* Compact centered accident banner; keep the shoe contact visible at the right. */
+.scenario-main .ce-gym-impact .bh-dialogue {
+  width:min(88%,30rem); margin-inline:auto; align-self:end;
+  padding:clamp(.6rem,1.3dvh,.9rem);
+}
+@media(max-width:760px) { .scenario-main .ce-gym-impact .bh-dialogue { width:min(92%,30rem); align-self:start; } }
+/* Shared completion card uses the same cream notebook panel as practice. */
+.scenario-main .bh-result .case-result-board {
+  width:min(100%,64rem); background:#fff8e9; background-image:none;
+  border:4px solid #dbbe94; border-image:none; border-radius:1.2rem;
+  outline:0; box-shadow:0 8px 24px #4b372019;
+  padding:clamp(.7rem,1.6dvh,1.2rem);
+}
