@@ -1018,3 +1018,19 @@ dialog.account-drawer {
   }
 }
 .map-screen.town .map-art { filter: contrast(1.025); }
+
+/* Profile badges are compact cards in two equal columns. */
+.account-content .badge-grid, .result-rewards .badge-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem;
+}
+.account-content .reward-card, .result-rewards .reward-card {
+  grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start;
+  text-align: center; gap: .5rem; padding: .65rem .45rem; min-width: 0;
+}
+.account-content .reward-art, .result-rewards .reward-art { width: 4rem; height: 4rem; }
+.account-content .reward-card h4, .result-rewards .reward-card h4 { font-size: .95rem; overflow-wrap: anywhere; }
+.account-content .reward-card p, .result-rewards .reward-card p { font-size: .78rem; line-height: 1.35; }
+.account-content .reward-state, .result-rewards .reward-state { margin-top: .3rem; }
+/* Apply the softer grading only to campus artwork, not the labels or player. */
+.map-screen.campus .map-art { filter: saturate(.82) contrast(.94); }
+.map-screen.town .map-art { filter: url(#town-clarity) contrast(1.025); }

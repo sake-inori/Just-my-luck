@@ -312,7 +312,7 @@ function mapView(kind) {
   return `${header(crumb)}
     <main id="main" tabindex="-1" class="shell map-screen ${kind}">
       <div class="map-heading">
-        <section class="section-title">${inTown ? "" : '<p class="eyebrow">SCHOOL · MONDAY</p>'}
+        <section class="section-title">
           <h1>${inTown ? `${escapeHtml(playerName())}, Welcome to Morningside` : "Morningside High"}</h1>
           ${inTown ? "" : "<p>Follow the trail from the Starting Point. Click a location to visit it.</p>"}
         </section>
@@ -390,7 +390,7 @@ function openCase(id) {
 
 function objectiveButton() {
   const id = currentObjective();
-  if (!id) return '<button type="button" class="primary full" data-action="notebook">Review Notebook</button>';
+  if (!id) return '<button type="button" class="primary full" data-action="campus">Campus Map</button>';
   return `<button type="button" class="primary full" data-action="current-objective">${canResume(id) ? "Resume Case" : "Start Case"}</button>`;
 }
 const ENDING_NAMES = { good: "You Made a Difference", recovered: "Back on Track", bad: "Someone Had to Step In" };
@@ -636,7 +636,6 @@ function finishCase() {
   if (type === "recovered" && !run.stickers.includes("courseCorrect")) run.stickers.push("courseCorrect");
   run.memory.forEach((item) => { if (!state.memory.includes(item)) state.memory.push(item); });
   state.endings[id] = type;
-  state.scrapbook[id] = { ending: type, stickers: [...run.stickers], history: run.history.length };
   const firstTime = !caseComplete(id);
   const lockedBefore = caseSegments.filter((caseId) => !caseUnlocked(caseId));
   if (firstTime) state.completed.push(id);
@@ -803,7 +802,6 @@ function endingArea(seg, run) {
         <button class="primary" data-action="retry-checkpoint">Retry from checkpoint</button>
       </div></section>`;
   }
-  const page = state.scrapbook[run.seg];
   const endingData = seg.endings[end.type];
   const rewards = badges.filter(({ id }) => end.newBadges?.includes(id));
   const stamps = pendingStamps;
@@ -812,11 +810,11 @@ function endingArea(seg, run) {
   return `<section class="ending ${end.type}">
     <div class="feed">${run.feed.map(lineHtml).join("")}</div>
     <div class="notebook-page">
-      <p class="eyebrow">${end.firstTime ? "CASE COMPLETED · NOTEBOOK ENTRY UNLOCKED" : "CASE REVIEWED · NOTEBOOK UPDATED"}</p>
+      <p class="eyebrow">${end.firstTime ? "CASE COMPLETED" : "CASE REVIEWED"}</p>
       <h2>${escapeHtml(seg.title)}</h2>
       <p class="ending-tag ${end.type}">${ENDING_NAMES[end.type]}</p>
       ${clueImageHtml(endingData.image, "photo")}
-      ${stickerRow(page.stickers)}
+      ${stickerRow(run.stickers)}
       <h2>Care card</h2>
       <ol class="care-card">${seg.careCard.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol>
       <p class="fine">Simulated decision practice. It doesn't certify physical first-aid skills.</p>
@@ -893,35 +891,11 @@ function chapterEndView() {
       <div class="story-heading"><div class="section-title"><p class="eyebrow">CHAPTER 01 COMPLETE</p><h1>Monday Survived!</h1></div></div>
       <article class="story-card"><div class="play-main chapter-end">
         <p class="dialogue-copy">Three activities. Three unexpected emergencies. Definitely not the Monday you planned.</p>
-        ${notebookHtml()}
         <p class="feed-line narrator">Next time: somewhere quiet. Somewhere nothing could possibly go wrong. Right?</p>
         <div class="dialogue-actions"><button class="secondary" data-action="town">Town map</button>
           <button class="primary" data-action="campus">Campus map</button></div>
       </div></article>
     </main>`;
-}
-
-function notebookHtml() {
-  const pages = [...caseSegments, "classroom"].filter((id) => state.scrapbook[id]);
-  if (!pages.length) return '<p>Your Spirit Week notebook is empty. Finish a case to add a page.</p>';
-  return `<div class="notebook">${pages.map((id) => {
-    const seg = segmentOf(id);
-    const page = state.scrapbook[id];
-    return `<section class="notebook-page" data-case-id="${id}">
-      <p class="eyebrow">${escapeHtml(seg.time)} · ${escapeHtml(seg.label)}</p>
-      <h2>${escapeHtml(seg.title)}${id === "classroom" ? " · Archived cut case" : ""}</h2>
-      <p class="ending-tag ${page.ending}">${ENDING_NAMES[page.ending]}</p>
-      ${clueImageHtml(seg.endings[page.ending].image, "photo")}
-      ${stickerRow(page.stickers)}
-      <details><summary>Care card</summary><ol class="care-card">${seg.careCard.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol></details>
-    </section>`;
-  }).join("")}</div>`;
-}
-
-function showNotebook() {
-  openDialog(`<div class="dialog-inner notebook-dialog"><p class="eyebrow">SPIRIT WEEK NOTEBOOK</p>
-    <h2>${escapeHtml(playerName())}'s Monday</h2>${notebookHtml()}
-    <button class="primary full" data-action="close-modal">Close</button></div>`, "Spirit Week notebook");
 }
 
 function render(focusMain = false) {
@@ -1209,15 +1183,10 @@ function showProfile(trigger) {
       }).join("")}</ul>
     </section>
     ${badgesView()}
-    <section class="profile-notebook">
-      <h3>Notebook</h3>
-      <button type="button" class="secondary" data-action="notebook">Review Notebook</button>
-    </section>
     <section class="profile-settings">
       <h3>Settings</h3>
       <div class="account-tools">
         <button class="secondary" data-action="edit-avatar">Change Character</button>
-        <button class="secondary" data-action="reset-day-ask">Restart the Day</button>
         <button class="secondary" data-action="sign-out-ask">Sign Out</button>
       </div>
     </section>
@@ -1235,7 +1204,6 @@ const actions = {
     goTo("avatar");
   },
   profile: showProfile,
-  notebook: () => { document.querySelector("#game-dialog")?.close(); showNotebook(); },
   "close-modal": () => document.querySelector("#game-dialog")?.close(),
   "leave-story": () => goTo("campus"),
   "current-objective": () => {
@@ -1264,15 +1232,8 @@ const actions = {
     state.story = null;
     goTo("chapter-end");
   },
-  "reset-day-ask": () => askConfirm("Restart Monday?",
-    "You'll return to the town map. Your School case progress, notebook and badges will be cleared.", "Restart the day", "reset-day"),
-  "reset-day": () => {
-    document.querySelector("#game-dialog")?.close();
-    Object.assign(state, { day: 0, memory: [], endings: {}, scrapbook: {}, completed: [], earnedBadges: [], visited: [], story: null, checkAnswers: null });
-    goTo("town");
-  },
   "sign-out-ask": () => askConfirm("Start as a new player?",
-    "This signs out and clears this device's profile, character and notebook, then returns to the title screen.", "Sign out", "sign-out"),
+    "This signs out and clears this device's profile, character and progress, then returns to the title screen.", "Sign out", "sign-out"),
   "sign-out": () => {
     document.querySelector("#game-dialog")?.close();
     state = freshProfile();

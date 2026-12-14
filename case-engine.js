@@ -432,7 +432,6 @@ function completeCase(run) {
   const locked = caseSegments.filter((id) => !caseUnlocked(id));
   const type = run.rejected.length || run.tries > 1 || run.mistakes > 0 ? "recovered" : "good";
   state.endings[seg] = type;
-  state.scrapbook[seg] = { ending: type, stickers: type === "recovered" ? ["courseCorrect"] : [], history: run.answers.length };
   if (!caseComplete(seg)) state.completed.push(seg);
   const newBadges = awardBadges();
   state.story.ended = { type, newBadges, newLocations: locked.filter((id) => caseUnlocked(id)) };
