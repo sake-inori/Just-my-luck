@@ -400,3 +400,21 @@
   .bh-practice .bh-field { width:min(100%,calc((100dvh - 56px) * .68)); max-height:42dvh; }
   .bh-practice .bh-side { max-height:100%; }
 }
+
+/* Cream classroom boards and corrected burn interaction geometry. */
+.bh-practice .bh-side { background:#fff8e9; border:2px solid #dbbe94; padding:clamp(.7rem,1.6dvh,1.2rem); box-shadow:inset 0 0 0 4px #fffcf4,0 8px 24px #4b372019; }
+.classroom-board { background:#fff8e9; border:2px solid #dbbe94; border-radius:18px; box-shadow:inset 0 0 0 4px #fffcf4; }
+.classroom-board-title { color:#57402f; border-bottom:1px solid #e1cdae; padding-bottom:.8rem; }
+.classroom-board .scenario-case-list { gap:.75rem; }
+.classroom-board .classroom-case-row { display:flex; align-items:center; gap:12px; justify-content:space-between; background:#fffdf5; border:1px solid #dec5a3; padding:14px; }
+.classroom-case-copy { min-width:0; display:grid; gap:3px; }
+.classroom-case-copy strong { font-size:1.15rem; color:#392d2a; }
+.classroom-case-copy span,.classroom-case-copy p { color:#776757; font-size:.85rem; }
+.classroom-case-enter { flex:none; display:flex; align-items:center; gap:8px; }
+.classroom-case-lock { color:#927455; flex:none; align-self:center; display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:#f4e8d2; }
+.ce-burn-field .ce-arm { top:61%; }
+.ce-burn-field .bh-stream.short { height:24%; }
+.ce-burn-field .ce-band-hit { left:53%; top:25%; width:7.5%; height:43%; border-radius:.35rem; z-index:6; }
+.ce-burn-field .ce-band-hit.hint { outline:2px dashed #b87525; outline-offset:2px; box-shadow:0 0 0 3px #ffdc87; }
+.ce-burn-field .bh-handle { z-index:7; }
+@media(max-width:480px) { .classroom-board .classroom-case-row { padding:10px; gap:7px; } .classroom-case-enter { padding:8px; font-size:.78rem; } }

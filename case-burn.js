@@ -4,7 +4,7 @@
    Medical wording: American Red Cross burns page.
    ===================================================================== */
 
-const BURN_COOL_SECONDS = 10;          // practice timer; shown as 10 simulated minutes
+const BURN_COOL_SECONDS = 5;          // practice timer; shown as 10 simulated minutes
 const BURN_STREAM_X = 53.1;            // % of the field: under the spout
 const BURN_ARM_W = 46;                 // arm width, % of the field
 const BURN_SPOT = { x: 38.5, y: 42 };  // burn centre inside burn-forearm.png, %
@@ -189,9 +189,9 @@ registerCase({
       p.warm = Math.max(0, p.warm - dt * 0.08);
       p.heat = Math.min(1, Math.max(0.1, 1 - 0.9 * pct) + p.warm);
       p.pain = Math.min(10, Math.max(2, Math.round(8 - 6 * pct)) + p.painBonus);
-      const due = BURN_EVENTS.findIndex((e, i) => pct >= e.at && !p.eventsDone.includes(i));
+      const due = BURN_EVENTS.findIndex((e, i) => i === 1 && pct >= e.at && !p.eventsDone.some(index => index === 1));
       if (due >= 0) { p.event = due; return "refresh"; }
-      if (p.wrist === "on" && pct >= 0.25 && !p.bandPrompted) { p.bandPrompted = true; return "refresh"; }
+      if (p.wrist === "on" && pct >= 0.12 && !p.bandPrompted) { p.bandPrompted = true; return "refresh"; }
       if (p.cooled >= BURN_COOL_SECONDS) { p.coolDone = true; p.heat = 0.1; return "refresh"; }
       return null;
     },
@@ -235,24 +235,23 @@ function burnField(run) {
     <span class="bh-stream${p.water ? " on" : ""}${p.placed ? " short" : ""}${p.step === 2 && run.picked === "arm" ? " target" : ""}"
       ${p.step === 2 ? 'data-drop="stream" role="button" tabindex="0" aria-label="Water stream"' : ""}></span>
     ${p.step === 3 && !p.water
-      ? `<button type="button" class="bh-handle hint" data-hold="faucet" data-hold-ms="800" aria-label="Faucet handle: press and hold to turn on the water"><span class="bh-ring" style="--p:0"></span></button>`
+      ? `<button type="button" class="bh-handle hint" data-ce="start-water" aria-label="Turn on the faucet"></button>`
       : p.step <= 1 ? `<button type="button" class="bh-handle${p.step === 1 ? " hint" : ""}" data-ce="handle" aria-label="Faucet handle"></button>` : ""}
     <div class="ce-arm${run.picked === "arm" ? " picked" : ""}${movable ? " movable" : ""}" style="--x:${p.armX}%;--bx:${BURN_SPOT.x}%;--by:${BURN_SPOT.y}%"
       ${movable ? `data-drag="arm" data-move="1" ${p.step === 3 ? 'data-select="0"' : ""} role="button" tabindex="0" aria-label="Maya's forearm${p.step === 2 ? ": drag it under the stream" : ""}"` : ""}>
       ${ART_READY.has("burn-forearm-clean.png") ? `<img class="ce-arm-img" src="${asset("burn-forearm-clean.png")}" alt="">
-        <img class="ce-arm-img ce-arm-burn" src="${asset(armFile)}" alt="" style="opacity:var(--heat)">`
+        <img class="ce-arm-img ce-arm-burn" src="${asset(armFile)}" alt="" style="opacity:${p.wrist !== "off" ? 1 : "var(--heat)"}">`
       : `<img class="ce-arm-img" src="${asset(armFile)}" alt="">`}
       <span class="ce-heat" aria-hidden="true"></span>
       <span class="ce-steam${steam ? " on" : ""}" aria-hidden="true"><i></i><i></i><i></i></span>
       ${underWater ? '<span class="ce-splash" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ""}
-      ${bandArt ? `<span class="ce-band-hit${p.step === 3 && p.water && p.wrist === "on" && pct >= 0.25 ? " hint" : ""}" data-ce="wristband" role="button" tabindex="0" aria-label="Maya's wristband"></span>` : ""}
-      ${p.wrist !== "off" && !bandArt ? `<img class="ce-band${p.step === 3 && p.water && p.wrist === "on" && pct >= 0.25 ? " hint" : ""}" src="${asset("burn-wristband.png")}" alt="" data-placeholder="burn-forearm-wristband.png" data-ce="wristband">` : ""}
+      ${bandArt ? `<span class="ce-band-hit${p.step === 3 && p.water && p.wrist !== "off" && pct >= 0.12 ? " hint" : ""}" data-ce="wristband" role="button" tabindex="0" aria-label="Maya's wristband"></span>` : ""}
+      ${p.wrist !== "off" && !bandArt ? `<img class="ce-band${p.step === 3 && p.water && p.wrist !== "off" && pct >= 0.12 ? " hint" : ""}" src="${asset("burn-wristband.png")}" alt="" data-placeholder="burn-forearm-wristband.png" data-ce="wristband">` : ""}
       ${p.covered ? `<img class="ce-dressing-on" src="${asset("burn-dressing.png")}" alt="">` : ""}
       ${p.step === 4 ? '<span class="ce-burn-target" data-drop="burn" role="button" tabindex="0" aria-label="The cooled burn"></span>' : ""}
     </div>
     ${p.wrist === "off" ? `<img class="bh-band-off" src="${asset("burn-wristband.png")}" alt="Wristband on the counter">` : ""}
     ${p.step === 3 && p.water ? `<div class="bh-timer"><span>Simulated time</span><strong>${Math.min(10, Math.round(pct * 10))} min</strong><progress max="${BURN_COOL_SECONDS}" value="${p.cooled}"></progress></div>` : ""}
-    ${p.step === 5 ? `<img class="ce-field-npc" src="${portraitSrc("bennett", "concerned")}" alt="Ms. Bennett">` : ""}
   </div>`;
 }
 
@@ -272,18 +271,15 @@ function burnPanel(run) {
         ${ceButton("confirm-temp", "Use this temperature")}</div>` : ""}`;
   }
   if (p.step === 2) return `<h2>Move Maya's arm under the stream</h2><p>Drag her arm until the red patch is right under the faucet. Or select the arm, then select the stream.</p>`;
-  if (p.step === 3 && !p.water) return `<h2>Turn on the water</h2><p>Press and hold the faucet handle until the ring fills (or hold Space with the handle focused).</p>`;
+  if (p.step === 3 && !p.water) return `<h2>Turn on the water</h2><p>Click the faucet handle once to start the water.</p>`;
   if (p.step === 3 && !p.coolDone) {
     const pct = p.cooled / BURN_COOL_SECONDS;
-    if (p.wrist === "check") return `<h2>Check the wristband</h2><div class="bh-inspect"><p>You slide a finger under the band. There's a gap and it moves freely. <strong>It isn't stuck to the skin.</strong></p>
-      <p>Unclip it and slide it off. Keep the burn under the water.</p>${ceButton("unclip", "Unclip it")}</div>`;
-    if (p.wrist === "on" && pct >= 0.25) return `<h2>Check the wristband</h2>${sideSay("maya", "worried", "My wristband's getting tight.")}<p>Burned skin can swell. Click the band to check it's not stuck before you take it off.</p>`;
+    if (p.wrist !== "off" && pct >= 0.12) return `<h2>Remove the wristband</h2>${sideSay("maya", "worried", "My wristband is getting tight!") }<p>The band is not attached to the burned skin. Click the highlighted wristband once to unclip and remove it while the water runs.</p>`;
     return `<h2>Keep cooling</h2><p>Keep the burn under the stream. Watch the steam stop and the redness fade.</p>`;
   }
   if (p.step === 3) return `<h2>Cooling done</h2><p class="bh-protip"><strong>Real-life tip</strong> In real first aid, keep the burn under cool running water for 5–20 minutes, until it has cooled and the pain eases. That's longer than it feels!</p>${ceButton("to-cover", "Next: cover the burn")}`;
   if (p.step === 4) return `<h2>Cover the burn loosely</h2><p>Drag one item onto the burn. Or select it, then select the burn.</p>`;
-  return `<div class="bh-event"><div class="ce-event-head">${faceHtml("bennett", "proud")}<p class="scenario-speaker">Ms. Bennett</p></div>
-    <p class="scenario-spoken">“Good call on the water. What happened?”</p>
+  return `<div class="bh-event"><h2>Report to the school nurse</h2><p>Choose the accurate summary of what happened and the care you provided.</p>
     <div class="scenario-actions ce-stack">${BURN_REPORTS.map((r, i) => ceButton("report-" + i, escapeHtml(r.text), "secondary")).join("")}</div></div>`;
 }
 
@@ -308,12 +304,13 @@ function burnAction(run, action) {
       else caseNote(run, BURN_TEMP_TIPS[t]);
       return;
     }
-    case action === "wristband":
-      if (p.step !== 3 || !p.water || p.wrist !== "on") return false;
-      if (p.cooled / BURN_COOL_SECONDS < 0.25) { caseNote(run, "Good instinct. Get the cooling going for a moment first."); return; }
-      p.wrist = "check"; return;
-    case action === "unclip":
-      p.wrist = "off"; caseNote(run, "Wristband off, and the burn never left the water.", "good"); return;
+    case action === "start-water":
+      if (p.step !== 3 || p.water) return false;
+      p.water = true; p.quick = Date.now() - run.practiceStart < 25000;
+      caseNote(run, "Water is running over the burn.", "good"); return;
+    case action === "wristband": case action === "unclip":
+      if (p.step !== 3 || !p.water || p.wrist === "off") return false;
+      p.wrist = "off"; caseNote(run, "Wristband removed safely. Keep cooling.", "good"); return;
     case action.startsWith("event-"): {
       const i = p.event;
       p.eventsDone.push(i);
@@ -343,7 +340,7 @@ function burnDrop(run, id, target) {
     if (!cover.correct) return caseWarn(run, "cover-" + id, cover.tip);
     p.covered = true;
     p.step = 5;
-    caseNote(run, "Covered loosely. Ms. Bennett just walked in with Jamie.", "good");
+    caseNote(run, "Covered loosely. Tell the school nurse what happened.", "good");
     return;
   }
   if (id === "arm") caseNote(run, "Select Maya's forearm, then the stream.");

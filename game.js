@@ -1085,12 +1085,12 @@ function visitPlace(id) {
     }
     const ids = casesForPlace(id).sort((a, b) => Number(b === "cafeteria") - Number(a === "cafeteria"));
     if (!ids.length) return showPreview(place);
-    openDialog(`<div class="dialog-inner"><h2>${escapeHtml(place.label)}</h2>
+    openDialog(`<div class="dialog-inner classroom-board"><h2 class="classroom-board-title">${escapeHtml(place.label)}</h2>
       <ul class="scenario-case-list">${ids.map((caseId) => {
         const status = caseStatus(caseId);
-        return `<li><strong>${escapeHtml(segmentOf(caseId).title)}</strong><span>${status}</span>
-          ${status === "Locked" ? `<p>${escapeHtml(prerequisiteText(caseId))}</p>`
-            : `<button type="button" class="primary" data-case-entry="${caseId}">${canResume(caseId) ? "Resume case" : "Enter case"}</button>`}</li>`;
+        return `<li class="classroom-case-row"><div class="classroom-case-copy"><strong>${escapeHtml(segmentOf(caseId).title)}</strong><span>${status}</span>${status === "Locked" ? `<p>${escapeHtml(prerequisiteText(caseId))}</p>` : ""}</div>
+          ${status === "Locked" ? `<span class="classroom-case-lock" aria-label="Locked"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>`
+            : `<button type="button" class="primary classroom-case-enter" data-case-entry="${caseId}">${canResume(caseId) ? "Resume case" : "Enter case"} <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>`}</li>`;
       }).join("")}</ul></div>`, place.label + " cases");
 
   });
