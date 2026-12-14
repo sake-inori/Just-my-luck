@@ -9,7 +9,7 @@
 
 const CUT_PRESS_SECONDS = 6;     // practice timer for firm pressure
 const CUT_RINSE_SECONDS = 2.5;
-const CUT_QUIZ_SECONDS = 6;
+const CUT_FINISH_MS = 1100;
 const CUT_EVENTS = [
   { at: 0.35, who: "jamie", mood: "curious", text: "Is it stopped? Let me see.",
     options: [
@@ -33,12 +33,7 @@ const CUT_CLUES = {
   flow: { label: "Bleeding", text: "Oozing slowly. Not spurting." },
   edge: { label: "Edges", text: "The edges stay together." }
 };
-const CUT_QUIZ = [
-  { text: "The cut keeps bleeding even after a long time of firm pressure.", help: true },
-  { text: "The cut is small and clean, and the edges stay together.", help: false },
-  { text: "The cut is on someone's face.", help: true },
-  { text: "The edges gape open and won't stay together.", help: true }
-];
+
 
 registerCase({
   id: "contact-burn",
@@ -108,14 +103,14 @@ registerCase({
   practice: {
     startLabel: "Open the first-aid kit",
     steps: ["Put on gloves", "Look at the cut", "Press clean gauze on it", "Rinse it with clean water",
-      "Cover it with the right size", "Quick check: when to get help"],
+      "Choose a wound-care product", "Cover it with the right size"],
     fresh: () => ({ step: 0, gloved: false, zoom: false, clues: [], judgeMiss: 0, gauze: 0, pressed: 0, pressing: false, bleed: 1,
       event: null, eventsDone: [], soak: 0, rinse: 0, rinsing: false, rinsed: false, bandage: null,
-      quiz: 0, quizT: CUT_QUIZ_SECONDS, quizMisses: 0, pain: 6 }),
+      ointment: false, ointmentMiss: 0, pain: 6 }),
     stepIndex: (run) => run.p.step,
     meter: (run) => ({ label: "Jamie's pain", value: run.p.pain }),
-    extraMisses: (run) => run.p.quizMisses + run.p.judgeMiss,
-    doneNote: (run) => run.p.quizMisses === 0 ? "Quick check: all correct." : `Quick check: ${CUT_QUIZ.length - run.p.quizMisses}/${CUT_QUIZ.length}.`,
+    extraMisses: (run) => (run.p.ointmentMiss || 0) + run.p.judgeMiss,
+    doneNote: (run) => run.p.ointment ? "Cleaned, protected, and covered." : "",
     field: cutField,
     panel: cutPanel,
     tray: cutTray,
@@ -125,9 +120,10 @@ registerCase({
       const p = run.p;
       p.pressing = on && p.step === 2 && p.gauze > 0 && p.event === null;
       document.querySelector(".ce-gauze")?.classList.toggle("pressing", p.pressing);
+      document.querySelector(".ce-pressure-glove")?.classList.toggle("is-pressing", p.pressing);
     },
     ticking: (run) => run.phase === "practice" && ((run.p.step === 2 && run.p.gauze > 0 && run.p.event === null) ||
-      (run.p.step === 3 && run.p.rinsing) || run.p.step === 5),
+      (run.p.step === 3 && run.p.rinsing) || (run.p.step >= 5 && Boolean(run.p.bandage))),
     tick(run, dt) {
       const p = run.p;
       if (p.step === 2) {
@@ -152,9 +148,7 @@ registerCase({
         if (p.rinse >= CUT_RINSE_SECONDS) { p.rinsing = false; p.rinsed = true; p.step = 4; caseNote(run, "Clean. Pat the skin around it dry.", "good"); return "refresh"; }
         return null;
       }
-      if (p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900) return null;
-      p.quizT -= dt;
-      if (p.quizT <= 0) { p.quizMisses += 1; caseNote(run, "Time's up on that one. " + cutQuizWhy(CUT_QUIZ[p.quiz])); return cutNextQuiz(run); }
+      if (p.bandage && (!p.bandageAppliedAt || Date.now() - p.bandageAppliedAt >= CUT_FINISH_MS)) { completeCase(run); return "refresh"; }
       return null;
     },
     live(run) {
@@ -165,7 +159,6 @@ registerCase({
       document.querySelector(".ce-press-ring")?.style.setProperty("--p", (p.pressed / CUT_PRESS_SECONDS).toFixed(3));
       const label = document.querySelector(".ce-press-time");
       if (label) label.textContent = `${Math.min(5, Math.floor(p.pressed / CUT_PRESS_SECONDS * 5))} min`;
-      document.querySelector(".ce-quiz-time")?.style.setProperty("--t", Math.max(0, p.quizT / CUT_QUIZ_SECONDS).toFixed(3));
       document.querySelector(".ce-rinse-bar")?.setAttribute("value", p.rinse.toFixed(2));
       const meter = document.querySelector(".bh-meter meter");
       if (meter) { meter.value = p.pain; document.querySelector(".bh-meter strong").textContent = p.pain + "/10"; }
@@ -180,7 +173,7 @@ registerCase({
     "Stop the bleeding first: firm, direct pressure with clean gauze or cloth.",
     "Don't lift the gauze to check. If blood soaks through, add another pad on top.",
     "Once it stops, rinse the cut with clean running water. No alcohol, peroxide or sanitizer in the cut.",
-    "Cover it with a clean bandage that covers the whole cut.",
+    "For a clean minor cut, a thin layer of plain petroleum jelly is optional; cover it with a clean bandage.",
     "Tell an adult. Get medical help if it won't stop bleeding with pressure, is deep or gaping, is on the face or a joint, or came from something dirty or rusty."
   ],
   sources: [
@@ -194,10 +187,10 @@ function cutField(run) {
   const p = run.p;
   const pct = p.pressed / CUT_PRESS_SECONDS;
   return `<div class="ce-cut-field" style="--bleed:${p.bleed.toFixed(2)};--soak:${p.soak.toFixed(2)}">
-    <div class="ce-hand${p.step === 0 || p.step === 2 || p.step === 3 || p.step === 4 ? " droppable" : ""}" ${p.step !== 1 && p.step !== 5 ? 'data-drop="cut" role="button" tabindex="0" aria-label="Jamie\'s cut"' : ""}>
+    <div class="ce-hand${p.step === 0 || p.step === 2 || p.step === 3 || p.step === 4 || p.step === 5 ? " droppable" : ""}" ${p.step !== 1 && !p.bandage ? 'data-drop="cut" role="button" tabindex="0" aria-label="Jamie\'s cut"' : ""}>
       ${CASE_ART.hand(p)}
       ${p.step <= 2 && p.bleed > 0.05 ? '<span class="ce-drips" aria-hidden="true"><i></i><i></i><i></i></span>' : ""}
-      ${p.gauze > 0 && p.step === 2 ? `<span class="ce-gauze${p.pressing ? " pressing" : ""}${p.gauze > 1 ? " doubled" : ""}" data-press role="button" tabindex="0"
+      ${p.gauze > 0 && p.step === 2 ? `<span class="ce-gauze${p.pressing ? " pressing" : ""}${p.gauze > 1 ? " doubled" : ""}${p.gauzeAppliedAt && Date.now() - p.gauzeAppliedAt < 900 ? " ce-gauze-reveal" : ""}" data-press role="button" tabindex="0"
           aria-label="Gauze on the cut: press and hold to apply pressure">${CASE_ART.gauzePad()}<span class="ce-press-ring bh-ring" style="--p:${pct.toFixed(3)}"></span></span>` : ""}
       ${p.step === 3 && p.rinsing ? '<span class="ce-rinse-stream" aria-hidden="true"></span>' : ""}
       ${p.bandage ? `<span class="ce-bandage-on${p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900 ? " ce-bandage-reveal" : ""}">${CASE_ART["item-bandage-m"]()}</span>` : ""}
@@ -205,8 +198,9 @@ function cutField(run) {
     </div>
     ${p.step === 1 && p.zoom ? `<div class="ce-zoom" role="group" aria-label="Close-up of the cut">${CASE_ART.cutZoom()}
       ${Object.entries(CUT_CLUES).map(([id, c]) => `<button type="button" class="ce-clue ce-clue-${id}${p.clues.includes(id) ? " found" : ""}" data-ce="clue-${id}" aria-label="Check ${c.label}">${p.clues.includes(id) ? "✓" : "?"}</button>`).join("")}</div>` : ""}
-    <div class="ce-hands-slot${run.picked === "gloves" ? " target" : ""}" data-drop="hands" role="button" tabindex="0" aria-label="Your hands">
-      ${CASE_ART.yourHands(p.gloved)}<span>${p.gloved ? "Gloves on" : "Your hands"}</span></div>
+    ${p.step === 0 || (p.glovesAppliedAt && Date.now() - p.glovesAppliedAt < 850) ? `<div class="ce-hands-slot${run.picked === "gloves" ? " target" : ""}${p.gloved ? " ce-gloves-fade" : ""}" ${p.gloved ? 'aria-hidden="true"' : 'data-drop="hands" role="button" tabindex="0" aria-label="Your hands"'}>${CASE_ART.yourHands(p.gloved)}<span>${p.gloved ? "Gloves on" : "Your hands"}</span></div>` : ""}
+    ${p.step === 2 && p.gauze > 0 ? `<div class="ce-pressure-glove${p.pressing ? " is-pressing" : ""}" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
+    ${p.gauzeAppliedAt && p.step === 2 && Date.now() - p.gauzeAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.step === 2 && p.gauze > 0 ? `<div class="bh-timer"><span>Simulated pressure</span><strong class="ce-press-time">${Math.min(5, Math.floor(pct * 5))} min</strong></div>` : ""}
   </div>`;
@@ -228,11 +222,9 @@ function cutPanel(run) {
     <p class="bh-protip"><strong>Real-life tip</strong> Press steadily for at least 5 minutes without lifting to check.</p>`;
   if (p.step === 3) return p.rinsing ? `<h2>Rinsing…</h2><progress class="ce-rinse-bar" max="${CUT_RINSE_SECONDS}" value="${p.rinse}"></progress>`
     : "<h2>Rinse it with clean water</h2><p>The bleeding stopped. Pick what to clean the cut with and drop it on the cut.</p>";
-  if (p.step === 4) return "<h2>Cover it with the right size</h2><p>Pick a bandage that covers the whole cut.</p>";
-  const card = CUT_QUIZ[p.quiz];
-  return `<h2>Quick check ${p.quiz + 1}/${CUT_QUIZ.length}</h2><p class="ce-quiz-card">${escapeHtml(card.text)}</p>
-    <span class="ce-quiz-time" style="--t:${Math.max(0, p.quizT / CUT_QUIZ_SECONDS).toFixed(3)}" aria-hidden="true"></span>
-    <div class="scenario-actions">${ceButton("quiz-help", "Get help")}${ceButton("quiz-ok", "Okay with first aid", "secondary")}</div>`;
+  if (p.step === 4) return "<h2>Choose a wound-care product</h2><p>The small cut is clean. Choose a thin layer of plain petroleum jelly to keep it moist, or skip the ointment. Avoid irritating products.</p>" + ceButton("skip-ointment", "Skip ointment", "secondary");
+  if (!p.bandage) return "<h2>Cover it with the right size</h2><p>Pick a bandage that covers the whole cut.</p>";
+  return "<h2>Bandage applied</h2><p>Nice work! The cut is clean and covered.</p>";
 }
 
 function cutTray(run) {
@@ -240,22 +232,11 @@ function cutTray(run) {
   const items = p.step === 0 ? [["gloves", "Gloves"], ["gauze", "Gauze pad"], ["sanitizer", "Hand sanitizer"], ["tissue", "Tissue"]]
     : p.step === 2 && !p.gauze ? [["gauze", "Gauze pad"]]
     : p.step === 3 && !p.rinsing ? [["water", "Clean running water"], ["alcohol", "Alcohol wipe"], ["sanitizer", "Hand sanitizer"]]
-    : p.step === 4 ? [["bandage-s", "Small"], ["bandage-m", "Medium"], ["bandage-l", "Large"]] : [];
+    : p.step === 4 ? [["petroleum", "Plain petroleum jelly"], ["alcohol", "Alcohol wipe"], ["sanitizer", "Hand sanitizer"]]
+    : p.step === 5 && !p.bandage ? [["bandage-s", "Small"], ["bandage-m", "Medium"], ["bandage-l", "Large"]] : [];
   if (!items.length) return "";
   return `<div class="bh-tray" aria-label="First-aid kit">${items.map(([id, label]) =>
-    `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${CASE_ART["item-" + id]()}<span>${label}</span></button>`).join("")}</div>`;
-}
-
-function cutQuizWhy(card) {
-  return card.help ? "That one needs an adult and medical help." : "A small, clean cut with closed edges is fine with first aid.";
-}
-
-function cutNextQuiz(run) {
-  const p = run.p;
-  p.quiz += 1;
-  p.quizT = CUT_QUIZ_SECONDS;
-  if (p.quiz >= CUT_QUIZ.length) { completeCase(run); }
-  return "refresh";
+    `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${id === "petroleum" ? `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="20" width="40" height="36" rx="9" fill="#fbf5e8" stroke="#8f785e" stroke-width="2"/><rect x="10" y="12" width="44" height="12" rx="4" fill="#78a9ca" stroke="#477799" stroke-width="2"/><rect x="17" y="32" width="30" height="16" rx="3" fill="#bcdcef"/><text x="32" y="42" font-size="8" text-anchor="middle" fill="#355a76">JELLY</text></svg>` : CASE_ART["item-" + id]()}<span>${label}</span></button>`).join("")}</div>`;
 }
 
 function cutAction(run, action) {
@@ -284,17 +265,10 @@ function cutAction(run, action) {
         p.bleed = Math.max(p.bleed, 0.8);
         p.pain = Math.min(10, p.pain + 2);
       });
-      if (i === 1) { p.gauze = 2; p.soak = safe ? 0.15 : 0; }
+      if (i === 1) { p.gauze = 2; if (safe) p.gauzeAppliedAt = Date.now(); p.soak = safe ? 0.15 : 0; }
       return;
     }
-    case action === "quiz-help": case action === "quiz-ok": {
-      const card = CUT_QUIZ[p.quiz];
-      const right = card.help === (action === "quiz-help");
-      if (!right) p.quizMisses += 1;
-      caseNote(run, (right ? "Right. " : "Not quite. ") + cutQuizWhy(card), right ? "good" : "info");
-      cutNextQuiz(run);
-      return;
-    }
+    case action === "skip-ointment": if (p.step !== 4) return false; p.step = 5; caseNote(run, "Ointment is optional. Cover the clean cut now."); return;
     default: return false;
   }
 }
@@ -304,22 +278,26 @@ const cutPractice = () => CASES["contact-burn"].practice;
 function cutDrop(run, id, target) {
   const p = run.p;
   if (p.step === 0) {
-    if (target === "hands" && id === "gloves") { p.gloved = true; p.step = 1; caseNote(run, "Gloves on. They protect you both.", "good"); return; }
+    if (target === "hands" && id === "gloves") { p.gloved = true; p.glovesAppliedAt = Date.now(); p.step = 1; caseNote(run, "Gloves on. They protect you both.", "good"); return; }
     if (target === "hands") return caseNote(run, "Gloves go on your hands first.");
     if (target === "cut") return caseNote(run, "Gloves first. They protect you both.");
     return caseNote(run, "Drop the gloves on your hands.");
   }
   if (target !== "cut") return caseNote(run, "Drop it right on the cut.");
-  if (p.step === 2 && id === "gauze") { p.gauze = 1; caseNote(run, "Gauze is on. Now press and hold on it.", "good"); return; }
+  if (p.step === 2 && id === "gauze") { p.gauze = 1; p.gauzeAppliedAt = Date.now(); caseNote(run, "Gauze is on. Now press and hold on it.", "good"); return; }
   if (p.step === 3) {
     if (id === "water") { p.rinsing = true; p.rinse = 0; run.notice = null; return; }
     p.pain = Math.min(10, p.pain + 2);
     return caseWarn(run, "sting", "Jamie: “That stings!” Alcohol and sanitizer irritate an open cut. Use clean running water.");
   }
   if (p.step === 4) {
+    if (id === "petroleum") { p.ointment = true; p.step = 5; caseNote(run, "A thin layer of plain petroleum jelly is enough. Now cover the cut.", "good"); return; }
+    p.ointmentMiss = (p.ointmentMiss || 0) + 1; return caseNote(run, "Alcohol and sanitizer may irritate the wound. Choose plain petroleum jelly or skip ointment.", "warn");
+  }
+  if (p.step === 5 && !p.bandage) {
     if (id === "bandage-s") return caseNote(run, "Too small. The ends of the cut stick out. Try a bigger one.");
     if (id === "bandage-l") return caseNote(run, "It covers the cut but folds over the side of his hand. Medium fits better.");
-    p.bandage = "m"; p.bandageAppliedAt = Date.now(); p.step = 5; p.quizT = CUT_QUIZ_SECONDS;
-    caseNote(run, "Covered. Last thing: when does a cut need more than first aid?", "good");
+    p.bandage = "m"; p.bandageAppliedAt = Date.now(); p.step = 6;
+    caseNote(run, "Covered. Nice work!", "good");
   }
 }

@@ -478,3 +478,24 @@
 @keyframes cut-reach { 0% { transform:translate(20%,110%) rotate(-8deg); opacity:0; } 37%,60% { transform:translate(-20%,-115%) rotate(-12deg); opacity:1; } 100% { transform:translate(20%,115%) rotate(-8deg); opacity:0; } }
 @keyframes cut-bandage-appear { 0%,40% { opacity:0; } 65%,100% { opacity:1; } }
 @media(prefers-reduced-motion:reduce) { .ce-bandage-reach { display:none; } .ce-bandage-reveal { animation:none!important; } }
+
+/* Reusable POV glove motions, with pointer events passed through to the gauze. */
+.ce-gloves-fade { pointer-events:none; animation:cut-gloves-fade .8s ease both; }
+@keyframes cut-gloves-fade { 0%,20% { opacity:1; } 100% { opacity:0; transform:translate(-50%,22%); } }
+.ce-pressure-glove { position:absolute; pointer-events:none; z-index:6; width:16%; left:34%; top:48%; opacity:0; transform:translateY(30%) rotate(-12deg); transition:opacity .15s,transform .2s; }
+.ce-pressure-glove.is-pressing { opacity:1; transform:translateY(0) rotate(-12deg); }
+.ce-gauze-reveal { animation:cut-gauze-in .85s ease both!important; }
+@keyframes cut-gauze-in { 0%,35% { opacity:0; } 65%,100% { opacity:1; } }
+.ce-bandage-reach { top:48%; bottom:auto; left:34%; }
+@keyframes cut-reach { 0% { opacity:0; transform:translate(28%,155%) rotate(-10deg); } 38%,65% { opacity:1; transform:translate(0,0) rotate(-12deg); } 100% { opacity:0; transform:translate(28%,155%) rotate(-10deg); } }
+@media(prefers-reduced-motion:reduce) { .ce-gloves-fade { opacity:0; animation:none; } .ce-gauze-reveal { animation:none!important; } .ce-pressure-glove { transition:none; } }
+
+/* Generated wood art, nine-slice so the mitered corners stay intact. */
+.scenario-main .bh-result .case-result-board {
+  border:clamp(17px,3.4dvh,30px) solid transparent;
+  border-image: url("assets/case-result-wood-board.jpg") 9% 6% fill stretch;
+  background:#fff6e3;
+  border-radius:0;
+  box-shadow:0 12px 28px #3b241f60;
+  padding:clamp(.45rem,1.1dvh,.9rem);
+}

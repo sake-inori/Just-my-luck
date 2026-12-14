@@ -220,8 +220,8 @@ function caseStage(def, line, inner, { npc, extraClass = "" } = {}) {
     <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""}${burnSplash ? " ce-burn-splash" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>${def.title}</h1></div>
       ${line?.burst ? `<div class="bh-burst" aria-hidden="true"><span>${line.burst}</span></div>` : ""}
-      ${burnSplash || def.id === "contact-burn" ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
-      ${burnSplash || def.id === "contact-burn" ? "" : actorHtml("npc", right, npcMood, speaking === right || Boolean(line?.all))}
+      ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
+      ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") ? "" : actorHtml("npc", right, npcMood, speaking === right || Boolean(line?.all))}
       ${line?.closeup ? `<figure class="ce-closeup">${closeupArt(line.closeup)}</figure>` : ""}
       <section class="scenario-dialogue bh-dialogue" aria-live="polite">${inner}</section>
     </article>
@@ -447,8 +447,8 @@ function caseDoneView(def, run) {
   <main id="main" class="scenario-main" tabindex="-1">
     <article class="bh-stage bh-result" style="--bh-bg:url('${asset(def.doneScene && ART_READY.has(def.doneScene) ? def.doneScene : def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>Case complete</h1></div>
-      ${def.id === "contact-burn" ? "" : actorHtml("you", "you", "relieved", false)}
-      ${def.id === "contact-burn" ? "" : actorHtml("npc", closing[0].who, closing[0].mood, true)}
+      ${actorHtml("you", "you", "relieved", false)}
+      ${actorHtml("npc", closing[0].who, closing[0].mood, true)}
       <section class="scenario-dialogue bh-dialogue case-result-board" aria-label="Case results">
         <div class="case-result-rewards">
           <p class="bh-stars" aria-label="${stars} of 3 stars">${Array.from({length:3}, (_, i) => `<span class="case-result-star ${i < stars ? "is-earned" : "is-unearned"}" style="--star-index:${i}" aria-hidden="true">${i < stars ? "★" : "☆"}</span>`).join("")}</p>
@@ -471,8 +471,8 @@ function caseFailView(def, run) {
   <main id="main" class="scenario-main" tabindex="-1">
     <article class="bh-stage bh-result" style="--bh-bg:url('${asset(def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>Someone Had to Step In</h1></div>
-      ${def.id === "contact-burn" ? "" : actorHtml("you", "you", "worried", false)}
-      ${def.id === "contact-burn" ? "" : actorHtml("npc", def.fail.who, def.fail.mood || "concerned", true)}
+      ${actorHtml("you", "you", "worried", false)}
+      ${actorHtml("npc", def.fail.who, def.fail.mood || "concerned", true)}
       <section class="scenario-dialogue bh-dialogue">
         <p class="scenario-step">This run of the practice didn't reach safe care</p>
         <p><strong>What happened:</strong> ${escapeHtml(run.fail.what)}</p>
