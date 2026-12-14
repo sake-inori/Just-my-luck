@@ -185,7 +185,7 @@ function wantedArtName(who, mood) {
 /* Small round face crop of a portrait (used in panels and the field). */
 function faceHtml(who, mood, cls = "") {
   const src = portraitSrc(who, mood);
-  return src ? `<span class="ce-face ${cls}" style="background-image:url('${src}')" role="img" aria-label="${CAST[who]?.name || ""}"></span>` : "";
+  return src ? `<span class="ce-face ce-face-${who} ${cls}" style="background-image:url('${src}')" role="img" aria-label="${CAST[who]?.name || ""}"></span>` : "";
 }
 
 function caseSpeakerName(who) { return who === "you" ? escapeHtml(playerName()) : CAST[who]?.name || ""; }

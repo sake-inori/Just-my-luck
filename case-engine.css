@@ -584,3 +584,25 @@
 .case-back { background:#554193; border-color:#412b7a; color:#fff8ed; }
 .case-back:hover { background:#412b7a; color:#fff8ed; border-color:#342061; box-shadow:0 3px 0 #2e1e57; }
 .case-back:active { transform:scale(.97); }
+
+/* Match the opening town-map navigation bar on every case screen. */
+#app:has(> .scenario-main) > .app-header,
+#app:has(> .bh-practice) > .app-header {
+  width:100%; margin:0; border-radius:0; min-height:64px;
+  padding:10px clamp(14px,3vw,36px);
+  background:#fffdf7; border-bottom:1px solid var(--rule); backdrop-filter:none;
+}
+/* Keep the checklist readable and in natural top-to-bottom order. */
+.bh-practice .bh-side { font-size:clamp(1rem,2.15dvh,1.16rem); line-height:1.4; }
+.bh-side .bh-steps { grid-template-columns:minmax(0,1fr); gap:.25rem; font-size:1em; padding-left:1.5rem; }
+.bh-side .scenario-step { font-size:1rem; }
+.bh-side .bh-panel h2 { font-size:clamp(1.15rem,2.65dvh,1.4rem); }
+.bh-side .bh-panel p,.bh-side .bh-notice { font-size:1em; }
+.bh-side .bh-event .scenario-spoken { font-size:clamp(1.15rem,2.6dvh,1.4rem); }
+.bh-side .ankle-ask-options { grid-template-columns:minmax(0,1fr); }
+.bh-side .ce-face { width:3.5rem; }
+.ce-face.ce-face-maya { background-size:165% auto; background-position:55% 1%; }
+.ce-practice-contact-burn .bh-tray .bh-item .cut-ointment-art,
+.ce-practice-contact-burn .bh-tray .bh-item .cut-jelly-art {
+  width:clamp(3.4rem,10dvh,5rem); height:clamp(3.4rem,10dvh,5rem); object-fit:contain;
+}

@@ -225,21 +225,16 @@ function cutPanel(run) {
   return "<h2>Bandage applied</h2><p>Nice work! The cut is clean and covered.</p>";
 }
 
-function cutDistractorArt(id) {
-  const colors = { lotion:["#dcb8cf","#b779a8","LOTION"], toothpaste:["#c6e5f5","#5ca3c5","TOOTH"], sunscreen:["#ffe0a0","#da8b36","SPF"] };
-  const [base, accent, label] = colors[id];
-  return `<svg viewBox="0 0 70 70" aria-hidden="true"><path d="M15 8Q35 3 55 8L49 54H21Z" fill="${base}" stroke="${accent}" stroke-width="2.5"/><rect x="21" y="54" width="28" height="10" rx="3" fill="${accent}"/><rect x="19" y="20" width="32" height="21" rx="5" fill="#fffdf4"/><text x="35" y="33" fill="#524a49" font-size="8" font-weight="bold" text-anchor="middle">${label}</text></svg>`;
-}
 function cutTray(run) {
   const p = run.p;
   const items = p.step === 0 ? [["gloves", "Gloves"], ["gauze", "Gauze pad"], ["sanitizer", "Hand sanitizer"], ["tissue", "Tissue"]]
     : p.step === 2 && !p.gauze ? [["gauze", "Gauze pad"]]
     : p.step === 3 && !p.rinsing ? [["water", "Clean running water"], ["alcohol", "Alcohol wipe"], ["sanitizer", "Hand sanitizer"]]
-    : p.step === 4 ? [["lotion", "Hand lotion"], ["petroleum", "Petroleum jelly + cotton swab"], ["toothpaste", "Toothpaste"], ["sunscreen", "Sunscreen"]]
+    : p.step === 4 ? [["lotion", "Hand lotion"], ["petroleum", "Petroleum jelly + cotton swab"], ["sunscreen", "Sunscreen"]]
     : p.step === 5 && !p.bandage ? [["bandage-s", "Small"], ["bandage-m", "Medium"], ["bandage-l", "Large"]] : [];
   if (!items.length) return "";
   return `<div class="bh-tray" aria-label="First-aid kit">${items.map(([id, label]) =>
-    `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${id === "petroleum" ? `<img class="ce-ph cut-jelly-art" src="${asset("cut-item-petroleum-jelly.png")}" alt="" draggable="false">` : ["lotion", "toothpaste", "sunscreen"].includes(id) ? cutDistractorArt(id) : CASE_ART["item-" + id]()}<span>${label}</span></button>`).join("")}</div>`;
+    `<button type="button" class="bh-item${run.picked === id ? " picked" : ""}" data-drag="${id}" aria-pressed="${run.picked === id}">${id === "petroleum" ? `<img class="ce-ph cut-jelly-art" src="${asset("cut-item-petroleum-jelly.png")}" alt="" draggable="false">` : ["lotion", "sunscreen"].includes(id) ? `<img class="ce-ph cut-ointment-art" src="${asset("cut-item-" + id + ".png")}" alt="" draggable="false">` : CASE_ART["item-" + id]()}<span>${label}</span></button>`).join("")}</div>`;
 }
 
 function cutAction(run, action) {
