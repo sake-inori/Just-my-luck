@@ -536,3 +536,11 @@
 @keyframes cut-swab-reach { 0% { opacity:0; transform:translate(28%,155%) rotate(-10deg); } 32% { opacity:1; transform:translate(0,0) rotate(-12deg); } 48% {opacity:1;transform:translate(-4%,-5%) rotate(-9deg);} 63% {opacity:1;transform:translate(4%,0) rotate(-13deg);} 100% {opacity:0;transform:translate(28%,155%) rotate(-10deg);} }
 .ce-practice-contact-burn .bh-item .cut-jelly-art { width:clamp(3.4rem,10dvh,5rem); height:clamp(3.4rem,10dvh,5rem); }
 @media(prefers-reduced-motion:reduce) { .case-result-board .case-result-badges .reward-card { animation:none!important; } .ce-swab-reach { display:none; } }
+
+.ankle-ask-options { display:grid; gap:.4rem; }
+.ankle-ask-option { display:flex; justify-content:flex-start; align-items:center; gap:.6rem; text-align:left; min-height:38px; padding:.45rem .65rem; }
+.ankle-ask-option.selected { border-color:#7d9765; background:#eef3e2; color:#31533e; }
+.ankle-checkmark { display:grid; place-items:center; width:1.15rem; height:1.15rem; border:1.5px solid #a29078; border-radius:.3rem; flex:none; font-weight:900; }
+.ankle-ask-option.selected .ankle-checkmark { color:white; border-color:#5d8051; background:#5d8051; }
+.ankle-ask-feedback { border:1px solid #d6bc8f; background:#fff5de; padding:.65rem; border-radius:.7rem; }
+.ankle-ask-feedback.correct { background:#eef5e5; border-color:#8da87b; }

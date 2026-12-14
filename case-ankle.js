@@ -18,6 +18,7 @@ const ANKLE_ASKS = {
   move: { q: "Can you move your foot?", a: "No. It hurts too much to try.", clue: "Can't move his foot" },
   look: { q: "Look at the ankle", a: "", clue: "Ankle looks crooked" }
 };
+const ANKLE_ASK_OPTIONS = [["pop", ANKLE_ASKS.pop.q], ["walk", "Ask Leo to walk a few steps"], ["toes", ANKLE_ASKS.toes.q], ["look", ANKLE_ASKS.look.q], ["score", "Ask how many points he scored"], ["move", "Ask whether he is unable to move his foot (without trying)"]];
 const ANKLE_CHIPS = [
   { id: "where", text: "Main gym, by the east hoop", where: true },
   { id: "what", text: "Landed on someone's foot" },
@@ -113,12 +114,12 @@ registerCase({
 
   practice: {
     startLabel: "Take charge",
-    steps: ["Clear space around Leo", "Ask and look", "Help Coach call 911", "Support the ankle as it is",
+    steps: ["Ask and look", "Help Coach call 911", "Support the ankle as it is",
       "Add a wrapped cold pack", "Wait with Leo and keep checking"],
-    fresh: () => ({ step: 0, t: 0, balls: ANKLE_BALLS.map(() => "rolling"), crowd: [true, true], asked: [], chips: [], sent: false,
+    fresh: () => ({ step: 1, askSelected: [], askSubmitted: false, askCorrect: false, t: 0, balls: ANKLE_BALLS.map(() => "rolling"), crowd: [true, true], asked: [], chips: [], sent: false,
       towels: { left: false, right: false }, wrapped: false, packOn: false, wait: 0, checks: 0, lastCheck: 0, event: null, eventsDone: [],
       pain: 8, arrived: false }),
-    stepIndex: (run) => run.p.step,
+    stepIndex: (run) => { if (run.p.step === 0) run.p.step = 1; return run.p.step - 1; },
     meter: (run) => ({ label: "Leo's pain", value: run.p.pain }),
     field: ankleField,
     panel: anklePanel,
@@ -226,14 +227,12 @@ function ankleField(run) {
 function anklePanel(run) {
   const p = run.p;
   if (p.event !== null) return eventPanel(ANKLE_EVENTS[p.event]);
-  if (p.step === 0) return "<h2>Clear space around Leo</h2><p>Stop the rolling balls before they hit his ankle, and ask the crowd to step back.</p>";
-  if (p.step === 1) {
-    const flags = p.asked.length;
-    return `<h2>Ask and look</h2><p>Find out what you'll need to tell 911.</p>
-      <div class="scenario-actions ce-stack">${Object.entries(ANKLE_ASKS).map(([id, a]) =>
-        ceButton("ask-" + id, escapeHtml(a.q), "secondary", p.asked.includes(id) ? "disabled" : "")).join("")}</div>
-      ${p.asked.length ? `<ul class="ce-clues">${p.asked.map((id) => `<li>${ANKLE_ASKS[id].clue}</li>`).join("")}</ul>` : ""}
-      ${flags >= 2 ? ceButton("to-call", "Coach, call 911") : ""}`;
+  if (p.step <= 1) {
+    const selected = p.askSelected || [];
+    if (p.askSubmitted) return `<h2>Ask and look</h2><div class="ankle-ask-feedback ${p.askCorrect ? "correct" : "review"}" role="status"><strong>${p.askCorrect ? "Well done!" : "Here are the correct checks."}</strong><p>Keep Leo still. These are the important findings:</p><ul class="ce-clues">${Object.entries(ANKLE_ASKS).map(([id,q]) => `<li><strong>${escapeHtml(ANKLE_ASK_OPTIONS.find(([key]) => key === id)[1])}</strong> — ${escapeHtml(q.clue)}</li>`).join("")}</ul></div>${ceButton("to-call", "Next: call 911 →")}`;
+    return `<h2>Ask and look</h2><p>Select all the appropriate checks, then submit. Coach has already cleared the court.</p>
+      <div class="ankle-ask-options" role="group" aria-label="Select all appropriate checks">${ANKLE_ASK_OPTIONS.map(([id, label]) => `<button type="button" class="secondary ankle-ask-option${selected.includes(id) ? " selected" : ""}" data-ce="ask-select-${id}" aria-pressed="${selected.includes(id)}"><span class="ankle-checkmark" aria-hidden="true">${selected.includes(id) ? "✓" : ""}</span><span>${escapeHtml(label)}</span></button>`).join("")}</div>
+      ${ceButton("submit-ask", "Submit", "primary", selected.length ? "" : "disabled")}`;
   }
   if (p.step === 2) {
     return `<div class="ce-event-head">${faceHtml("coach", "alert")}<p class="scenario-speaker">Coach Miller</p></div>
@@ -261,14 +260,23 @@ function ankleAction(run, action) {
   switch (true) {
     case action.startsWith("ball-"): p.balls[Number(action.at(-1))] = "stopped"; if (p.balls.every((b) => b !== "rolling") && p.crowd.every((c) => !c)) ankleCleared(run); return;
     case action.startsWith("crowd-"): p.crowd[Number(action.at(-1))] = false; if (p.balls.every((b) => b !== "rolling") && p.crowd.every((c) => !c)) ankleCleared(run); return;
-    case action.startsWith("ask-"): {
-      const id = action.slice(4);
-      if (!p.asked.includes(id)) p.asked.push(id);
-      if (id === "look") caseNote(run, "The ankle bends at a strange angle and it's starting to swell.", "info", "You look");
-      else caseNote(run, `“${ANKLE_ASKS[id].a}”`, "info", "Leo");
+    case action.startsWith("ask-select-"): {
+      if (p.step !== 1 || p.askSubmitted) return false;
+      const id = action.slice(11);
+      if (!ANKLE_ASK_OPTIONS.some(([key]) => key === id)) return false;
+      const selected = p.askSelected || [];
+      p.askSelected = selected.includes(id) ? selected.filter(x => x !== id) : [...selected,id];
       return;
     }
-    case action === "to-call": p.step = 2; run.notice = null; return;
+    case action === "submit-ask": {
+      if (p.step !== 1 || p.askSubmitted || !p.askSelected?.length) return false;
+      const correct = Object.keys(ANKLE_ASKS);
+      p.askCorrect = p.askSelected.length === correct.length && correct.every(id => p.askSelected.includes(id));
+      p.askSubmitted = true; p.asked = correct;
+      if (!p.askCorrect) run.mistakes += 1;
+      run.notice = null; return;
+    }
+    case action === "to-call": if (!p.askSubmitted) return false; p.step = 2; run.notice = null; return;
     case action.startsWith("chip-"): {
       const id = action.slice(5);
       p.chips = p.chips.includes(id) ? p.chips.filter((c) => c !== id) : [...p.chips, id];

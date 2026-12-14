@@ -221,8 +221,8 @@ function caseStage(def, line, inner, { npc, extraClass = "" } = {}) {
     <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""}${burnSplash ? " ce-burn-splash" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>${def.title}</h1></div>${caseBackButton()}
       ${line?.burst ? `<div class="bh-burst" aria-hidden="true"><span>${line.burst}</span></div>` : ""}
-      ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
-      ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") ? "" : actorHtml("npc", right, npcMood, speaking === right || Boolean(line?.all))}
+      ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") || (def.id === "gym" && /^THUD/i.test(line?.burst || "")) ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
+      ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") || (def.id === "gym" && /^THUD/i.test(line?.burst || "")) ? "" : actorHtml("npc", right, npcMood, speaking === right || Boolean(line?.all))}
       ${line?.closeup ? `<figure class="ce-closeup">${closeupArt(line.closeup)}</figure>` : ""}
       <section class="scenario-dialogue bh-dialogue" aria-live="polite">${inner}</section>
     </article>
