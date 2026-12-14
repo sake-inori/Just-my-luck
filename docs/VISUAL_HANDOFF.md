@@ -2,6 +2,17 @@
 
 分支：`v6-cases`。这份清单列出 v6 里还在用代码占位的所有图，写清楚现在用什么代替、需要画成什么样、尺寸和文件名。
 
+## 素材交付状态（2026-12-13，main）
+
+已核对 `assets/` 与 `case-engine.js` 的 `ART_READY`：以下 23 张新素材均已上传且已登记，无缺失文件。下方各表的占位说明保留为原始设计参考。
+
+- **Hot Water Burn（6/6）：** `burn-accident.jpg`、`burn-forearm-wristband.png`、`burn-forearm-clean.png`、`burn-item-cotton.png`、`burn-item-adhesive-bandage.png`、`burn-item-elastic-wrap.png`。
+- **Hand Cut（17/17，按本次确认范围）：** `cut-jamie-hand.png`、`cut-jamie-hand-clean.png`、`cut-closeup.png`、`cut-gauze-on-hand.png`、`cut-your-hands.png`、`cut-your-hands-gloved.png`、`cut-item-gloves.png`、`cut-item-gauze.png`、`cut-item-sanitizer.png`、`cut-item-tissue.png`、`cut-item-running-water.png`、`cut-item-alcohol-wipe.png`、`cut-item-bandage-small.png`、`cut-item-bandage-medium.png`、`cut-item-bandage-large.png`、`icon-sanitizer.png`、`icon-gauze.png`。
+- **有意保留：** `cut-accident.jpg` 未上传、未登记，仍使用原有意外动画及背景。
+- **核验范围：** 文件存在及 ART_READY 登记；尚未完成完整游戏试玩。未手动触发 Actions 部署。
+
+核验版本：`7c4b2c6f0193d775c4448c7bf149c6b7aabe7430`。
+
 ## 怎么交图
 
 1. 把 PNG 放进 `assets/`，文件名必须和下面完全一样。
