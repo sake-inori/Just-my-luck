@@ -606,3 +606,24 @@
 .ce-practice-contact-burn .bh-tray .bh-item .cut-jelly-art {
   width:clamp(3.4rem,10dvh,5rem); height:clamp(3.4rem,10dvh,5rem); object-fit:contain;
 }
+
+/* High-resolution classroom asset already has 3300x2200 detail: do not blur it. */
+.ce-practice-cafeteria .bh-field::before,.ce-practice-contact-burn .bh-field::before {
+  inset:0; filter:none; opacity:1;
+}
+.ce-practice-contact-burn .ce-hands-slot { width:58%; bottom:0; }
+.ce-practice-contact-burn .ce-hands-slot .ce-ph { max-height:52dvh; }
+.ce-practice-contact-burn .ce-injury-reveal { animation:cut-injury-in .5s ease .75s both; }
+@keyframes cut-injury-in { from { opacity:0;transform:translateY(8px);visibility:hidden; } to { opacity:1;transform:translateY(0);visibility:visible; } }
+.bh-ghost { display:grid; place-items:center; background:none; border:0; box-shadow:none; opacity:1; pointer-events:none; z-index:100; }
+.bh-ghost > img,.bh-ghost > svg { display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 4px 5px #402b2055); }
+.ce-ointment-on-cut { position:absolute; left:37%; top:55%; width:15%; z-index:7; pointer-events:none; animation:cut-ointment-on .9s ease both; }
+.ce-ointment-on-cut img { width:100%; height:auto; }
+@keyframes cut-ointment-on { 0%,42% { opacity:1;transform:translate(-50%,-50%); } 100% { opacity:0;transform:translate(-50%,-15%); } }
+/* The board art itself supplies the wood frame; eliminate the light seam. */
+.scenario-main .bh-result .case-result-board {
+  background: url("assets/case-result-wood-board.jpg") center / 100% 100% no-repeat;
+  border:0; border-image:none; outline:0; box-shadow:none; border-radius:0;
+  padding:clamp(1.7rem,5.8dvh,3.2rem) clamp(1.7rem,5.8vw,4.8rem);
+}
+@media(prefers-reduced-motion:reduce) { .ce-practice-contact-burn .ce-injury-reveal { animation:none; } .ce-ointment-on-cut { animation:none; display:none; } }

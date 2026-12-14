@@ -185,7 +185,7 @@ function cutField(run) {
   const p = run.p;
   const pct = p.pressed / CUT_PRESS_SECONDS;
   return `<div class="ce-cut-field" style="--bleed:${p.bleed.toFixed(2)};--soak:${p.soak.toFixed(2)}">
-    <div class="ce-hand${p.step === 0 || p.step === 2 || p.step === 3 || p.step === 4 || p.step === 5 ? " droppable" : ""}" ${p.step !== 1 && !p.bandage ? 'data-drop="cut" role="button" tabindex="0" aria-label="Jamie\'s cut"' : ""}>
+    ${p.step > 0 ? `<div class="ce-hand${p.glovesAppliedAt && Date.now() - p.glovesAppliedAt < 1250 ? " ce-injury-reveal" : ""}${p.step === 2 || p.step === 3 || p.step === 4 || p.step === 5 ? " droppable" : ""}" ${p.step !== 1 && !p.bandage ? 'data-drop="cut" role="button" tabindex="0" aria-label="Jamie\'s cut"' : ""}>
       ${CASE_ART.hand(p)}
       ${p.step <= 2 && p.bleed > 0.05 ? '<span class="ce-drips" aria-hidden="true"><i></i><i></i><i></i></span>' : ""}
       ${p.gauze > 0 && p.step === 2 ? `<span class="ce-gauze${p.pressing ? " pressing" : ""}${p.gauze > 1 ? " doubled" : ""}${p.gauzeAppliedAt && Date.now() - p.gauzeAppliedAt < 900 ? " ce-gauze-reveal" : ""}" data-press role="button" tabindex="0"
@@ -193,12 +193,13 @@ function cutField(run) {
       ${p.step === 3 && p.rinsing ? '<span class="ce-rinse-stream" aria-hidden="true"></span>' : ""}
       ${p.bandage ? `<span class="ce-bandage-on${p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900 ? " ce-bandage-reveal" : ""}">${CASE_ART["item-bandage-m"]()}</span>` : ""}
       ${p.step === 1 && !p.zoom ? '<button type="button" class="ce-magnify" data-ce="inspect" aria-label="Look closely at the cut">🔍</button>' : ""}
-    </div>
+    </div>` : ""}
     ${p.step === 1 && p.zoom ? `<div class="ce-zoom" role="group" aria-label="Close-up of the cut">${CASE_ART.cutZoom()}
       ${Object.entries(CUT_CLUES).map(([id, c]) => `<button type="button" class="ce-clue ce-clue-${id}${p.clues.includes(id) ? " found" : ""}" data-ce="clue-${id}" aria-label="Check ${c.label}">${p.clues.includes(id) ? "✓" : "?"}</button>`).join("")}</div>` : ""}
     ${p.step === 0 || (p.glovesAppliedAt && Date.now() - p.glovesAppliedAt < 850) ? `<div class="ce-hands-slot${run.picked === "gloves" ? " target" : ""}${p.gloved ? " ce-gloves-fade" : ""}" ${p.gloved ? 'aria-hidden="true"' : 'data-drop="hands" role="button" tabindex="0" aria-label="Your hands"'}>${CASE_ART.yourHands(p.gloved)}<span>${p.gloved ? "Gloves on" : "Your hands"}</span></div>` : ""}
     ${p.step === 2 && p.gauze > 0 ? `<div class="ce-pressure-glove${p.pressing ? " is-pressing" : ""}" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.gauzeAppliedAt && p.step === 2 && Date.now() - p.gauzeAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
+    ${p.ointmentAppliedAt && Date.now() - p.ointmentAppliedAt < 950 ? `<span class="ce-ointment-on-cut" aria-hidden="true"><img src="${asset("cut-item-petroleum-jelly.png")}" alt=""></span>` : ""}
     ${p.bandageAppliedAt && Date.now() - p.bandageAppliedAt < 900 ? `<div class="ce-bandage-reach" aria-hidden="true"><div class="ce-single-glove">${CASE_ART.yourHands(true)}</div></div>` : ""}
     ${p.step === 2 && p.gauze > 0 ? `<div class="bh-timer"><span>Simulated pressure</span><strong class="ce-press-time">${Math.min(5, Math.floor(pct * 5))} min</strong></div>` : ""}
   </div>`;
@@ -289,7 +290,7 @@ function cutDrop(run, id, target) {
     return caseWarn(run, "sting", "Jamie: “That stings!” Alcohol and sanitizer irritate an open cut. Use clean running water.");
   }
   if (p.step === 4) {
-    if (id === "petroleum") { p.ointment = true; p.step = 5; caseNote(run, "A thin layer applied with a clean cotton swab. Now cover the cut.", "good"); return; }
+    if (id === "petroleum") { p.ointment = true; p.ointmentAppliedAt = Date.now(); p.step = 5; caseNote(run, "A thin layer applied with a clean cotton swab. Now cover the cut.", "good"); return; }
     p.ointmentMiss = (p.ointmentMiss || 0) + 1; return caseNote(run, "That product is not intended for an open cut. Choose plain petroleum jelly or skip ointment.", "warn");
   }
   if (p.step === 5 && !p.bandage) {

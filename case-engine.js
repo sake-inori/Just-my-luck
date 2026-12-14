@@ -658,6 +658,7 @@ function wireCaseControls() {
       field: field?.getBoundingClientRect(), moved: false };
     caseDef().practice.dragStart?.(caseRun(), drag.dataset.drag);
   });
+  document.addEventListener("dragstart", (event) => { if (active() && event.target.closest("[data-drag]")) event.preventDefault(); });
   window.addEventListener("pointermove", (event) => {
     if (!caseDrag || caseDrag.press || caseDrag.id !== event.pointerId) return;
     const dx = event.clientX - caseDrag.x;
@@ -670,9 +671,13 @@ function wireCaseControls() {
     }
     if (!caseDrag.ghost) {
       const src = document.querySelector(`[data-drag="${caseDrag.item}"]`);
-      caseDrag.ghost = src.cloneNode(true);
+      const art = src?.querySelector("img, svg");
+      if (!src) return;
+      caseDrag.ghost = document.createElement("div");
       caseDrag.ghost.className = "bh-ghost";
-      caseDrag.ghost.removeAttribute("data-drag");
+      caseDrag.ghost.setAttribute("aria-hidden", "true");
+      caseDrag.ghost.append((art || src).cloneNode(true));
+      if (art) { const bounds = art.getBoundingClientRect(); caseDrag.ghost.style.width = Math.max(28,bounds.width) + "px"; caseDrag.ghost.style.height = Math.max(28,bounds.height) + "px"; }
       document.body.append(caseDrag.ghost);
     }
     caseDrag.ghost.style.left = event.clientX + "px";
