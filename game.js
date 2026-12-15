@@ -36,39 +36,28 @@ const townRoads = [
   return points.slice(1).map((point, index) => [points[index], point]);
 });
 
-const campusMapVersion = 3;
-const campusStart = { x: 3, y: 48.1 };
+const campusMapVersion = 4;
+const campusStart = { x: 3.1, y: 47.8 };
 
 // Coordinates are percentages of the wide campus illustration.
 const campus = [
-  { id: "classroom", label: "Classroom", x: 12.25, y: 49.95, zone: [3, 50.3, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "Two Spirit Week cases: a hot water burn and a small cut." },
-  { id: "gym", label: "Gym", x: 25.45, y: 45.55, zone: [9.2, 5, 32.7, 44.5], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
-  { id: "cafeteria", label: "Cafeteria", x: 38.67, y: 47.35, zone: [33, 49.3, 62.6, 92], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
-  { id: "field", label: "Athletic Field", x: 52.53, y: 42.7, zone: [33.5, 3, 64.4, 40], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
-  { id: "lab", label: "Science Lab", x: 71.47, y: 46.55, zone: [66, 47.4, 94, 92], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
-  { id: "courtyard", label: "Courtyard", x: 85.1, y: 41.7, zone: [78.2, 14, 99.5, 47.2], title: "Courtyard", detail: "A garden with a fountain and space to take a breath." }
+  { id: "classroom", label: "Classroom", x: 12.74, y: 50.73, zone: [3, 52, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "Two Spirit Week cases: a hot water burn and a small cut." },
+  { id: "gym", label: "Gym", x: 26.21, y: 46.22, zone: [9, 5, 34.4, 44.8], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
+  { id: "cafeteria", label: "Cafeteria", x: 38.9, y: 50.51, zone: [32, 52.5, 54, 92], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
+  { id: "field", label: "Athletic Field", x: 52.99, y: 45.89, zone: [34.7, 2, 71, 44], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
+  { id: "lab", label: "Science Lab", x: 68.09, y: 50.51, zone: [67, 50.3, 94, 92], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
+  { id: "courtyard", label: "Courtyard", x: 81.29, y: 46.22, zone: [71.5, 11, 99, 44.5], title: "Courtyard", detail: "A garden with a fountain and space to take a breath." }
 ];
 
 const campusNumberPositions = {
-  classroom: [1, 15.52, 88.14],
-  gym: [2, 19.33, 41.47],
-  cafeteria: [3, 45.19, 87.91],
-  field: [4, 46.88, 36.72],
-  lab: [5, 73.21, 87.91],
-  courtyard: [6, 89.08, 44.29]
+  classroom: [1, 15.45, 87.71],
+  gym: [2, 18.26, 41.6],
+  cafeteria: [3, 39.91, 87.71],
+  field: [4, 47.58, 41.26],
+  lab: [5, 73.17, 87.71],
+  courtyard: [6, 81.29, 41.26]
 };
-const campusTrail = [
-  campusStart,
-  { x: 7.5, y: 50.2 },
-  ...campus,
-  { x: 18.7, y: 46.7 },
-  { x: 31.5, y: 46.7 },
-  { x: 45.5, y: 44.7 },
-  { x: 58, y: 43.4 },
-  { x: 65, y: 46 },
-  { x: 77, y: 45.7 },
-  { x: 81, y: 44 },
-].sort((a, b) => a.x - b.x);
+const campusTrail = [campusStart, ...campus];
 
 
 const app = document.querySelector("#app");
@@ -331,7 +320,7 @@ function mapView(kind) {
       <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
         <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
           <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
-            <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : "campus.jpg?v=gym-second")}" alt="" draggable="false">
+            <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : "campus.jpg?v=angled-b28dd01")}" alt="" draggable="false">
             <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
             ${places.map((place) => {
               const visit = !inTown && state.visited.includes(place.id);
@@ -956,7 +945,8 @@ function campusTrailY(x) {
   if (next === 0) return campusTrail[0].y;
   const from = campusTrail[next - 1];
   const to = campusTrail[next];
-  return from.y + (to.y - from.y) * (x - from.x) / (to.x - from.x);
+  const t = (x - from.x) / (to.x - from.x);
+  return from.y + (to.y - from.y) * t * t * (3 - 2 * t);
 }
 
 function nearestTownRoad({ x, y }) {
