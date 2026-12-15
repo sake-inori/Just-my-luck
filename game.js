@@ -78,7 +78,9 @@ for (const { id } of schoolCases) {
   Object.assign(GAME.segments[id], { title: scene.title, label: scene.place, art: scene.art, mapPlace: scene.art });
 }
 Object.assign(schoolCases.find(({ id }) => id === "cafeteria"), { topic: "Hot water burn", requires: [] });
-Object.assign(schoolCases.find(({ id }) => id === "contact-burn"), { topic: "Small cut", requires: ["cafeteria"] });
+Object.assign(schoolCases.find(({ id }) => id === "contact-burn"), { topic: "Small cut", requires: [] });
+Object.assign(schoolCases.find(({ id }) => id === "gym"), { requires: [] });
+// Demo: all three published school cases are available from the start.
 schoolCases.sort((a, b) => ["cafeteria", "contact-burn", "gym"].indexOf(a.id) - ["cafeteria", "contact-burn", "gym"].indexOf(b.id));
 const caseSegments = schoolCases.map(({ id }) => id);
 const badges = [
