@@ -41,15 +41,22 @@ const campusStart = { x: 3, y: 48.1 };
 
 // Coordinates are percentages of the wide campus illustration.
 const campus = [
-  { id: "classroom", label: "Classroom", x: 12.1, y: 50.5, zone: [3, 51.2, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "Two Spirit Week cases: a hot water burn and a small cut." },
-  { id: "cafeteria", label: "Cafeteria", x: 25.3, y: 45.9, zone: [10.3, 10.6, 34.4, 43.6], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
-  { id: "gym", label: "Gym", x: 38.5, y: 47.8, zone: [32.8, 48.2, 62.6, 92.5], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
-  { id: "field", label: "Athletic Field", x: 52.3, y: 43.1, zone: [33.5, 3.5, 64.8, 40.5], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
-  { id: "lab", label: "Science Lab", x: 71.3, y: 46.8, zone: [65.7, 47.5, 93.8, 92.5], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
-  { id: "courtyard", label: "Courtyard", x: 85, y: 42.1, zone: [78.2, 14, 99.5, 47.6], title: "Courtyard", detail: "A garden with a fountain and space to take a breath." }
+  { id: "classroom", label: "Classroom", x: 12.25, y: 49.95, zone: [3, 50.3, 29, 92], art: "classroom", title: "The Spirit Week Display", time: "10:00 AM", detail: "Two Spirit Week cases: a hot water burn and a small cut." },
+  { id: "gym", label: "Gym", x: 25.45, y: 45.55, zone: [9.2, 5, 32.7, 44.5], art: "gym", title: "Game Over?", time: "2:00 PM", detail: "Leo lands awkwardly during basketball." },
+  { id: "cafeteria", label: "Cafeteria", x: 38.67, y: 47.35, zone: [33, 49.3, 62.6, 92], art: "cafeteria", title: "A Lunch-Time Scald", time: "12:00 PM", detail: "Lunch with Jamie before the afternoon game." },
+  { id: "field", label: "Athletic Field", x: 52.53, y: 42.7, zone: [33.5, 3, 64.4, 40], art: "field", title: "Out on the Field", time: "2:50 PM", detail: "Track practice gets an unexpected interruption." },
+  { id: "lab", label: "Science Lab", x: 71.47, y: 46.55, zone: [66, 47.4, 94, 92], art: "lab", title: "The Spilled Sample", time: "11:10 AM", detail: "An unexpected spill interrupts the lab activity." },
+  { id: "courtyard", label: "Courtyard", x: 85.1, y: 41.7, zone: [78.2, 14, 99.5, 47.2], title: "Courtyard", detail: "A garden with a fountain and space to take a breath." }
 ];
 
-const campusNumberPositions = { classroom:[1,15.39,88.6], gym:[2,45.49,88.6], cafeteria:[3,21.59,40.7], field:[4,46.73,37.09], lab:[5,73.17,88.6], courtyard:[6,88.95,44.53] };
+const campusNumberPositions = {
+  classroom: [1, 15.52, 88.14],
+  gym: [2, 19.33, 41.47],
+  cafeteria: [3, 45.19, 87.91],
+  field: [4, 46.88, 36.72],
+  lab: [5, 73.21, 87.91],
+  courtyard: [6, 89.08, 44.29]
+};
 const campusTrail = [
   campusStart,
   { x: 7.5, y: 50.2 },
@@ -324,7 +331,7 @@ function mapView(kind) {
       <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
         <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
           <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
-            <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : `${kind}.jpg`)}" alt="" draggable="false">
+            <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : "campus.jpg?v=gym-second")}" alt="" draggable="false">
             <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
             ${places.map((place) => {
               const visit = !inTown && state.visited.includes(place.id);
