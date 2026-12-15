@@ -317,7 +317,7 @@ function mapView(kind) {
       <div class="map-heading">
         <section class="section-title">
           <h1>${inTown ? `${escapeHtml(playerName())}, Welcome to Morningside` : "Morningside High"}</h1>
-          ${inTown ? "" : "<p>Follow the trail from the Starting Point. Click a location to visit it.</p>"}
+          ${inTown ? '<div class="town-walk-hint"><span>Click anywhere to explore</span><span class="key-help" aria-label="Use arrow keys to move">↑ ↓ ← → Move</span></div>' : "<p>Follow the trail from the Starting Point. Click a location to visit it.</p>"}
         </section>
         ${inTown ? "" : '<button class="secondary" data-action="town">Back to town</button>'}
       </div>
@@ -345,8 +345,8 @@ function mapView(kind) {
             <div class="mini-anchor" style="left:${x}%;top:${y}%">${miniAvatar()}</div>
           </div>
         </div>
-        <div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> ${inTown ? "Click anywhere to explore the town" : "Click anywhere to walk"}</span>
-          <span class="key-help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span></div>
+        ${inTown ? "" : `<div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> Click anywhere to walk</span>
+          <span class="key-help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span></div>`}
       </section>
     </main>`;
 }

@@ -1045,3 +1045,24 @@ dialog.account-drawer {
 .campus-status-icon .pin-lock { scale:clamp(.6,1,1); }
 .campus-status-icon.campus-check { background:#4d9257; font-size:clamp(8px,1.25cqw,19px); font-weight:900; line-height:1; }
 @media(max-width:755px) { .wordmark .wordmark-app-icon { width:34px;height:34px; } }
+
+/* Match the navigation banner on the town and campus maps. */
+#app:has(> .map-screen.town) > .app-header,
+#app:has(> .map-screen.campus) > .app-header {
+  box-sizing: border-box; width: 100%; min-height: 64px;
+  padding: 10px clamp(14px, 3vw, 36px); gap: clamp(12px, 2vw, 24px);
+  background: #fffdf7; border-bottom: 1px solid var(--rule);
+}
+/* Keep map destinations unobstructed: the walk hint lives inside the existing title. */
+.map-screen.town .town-walk-hint {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .15rem .7rem;
+  margin-top: .25rem; color: var(--muted); font-size: .73rem; font-weight: 700; line-height: 1.25;
+}
+.map-screen.town .town-walk-hint .key-help {
+  font-size: .7rem; color: var(--purple-dark); white-space: nowrap;
+}
+@media (max-width: 600px) {
+  #app:has(> .map-screen.town) > .app-header,
+  #app:has(> .map-screen.campus) > .app-header { min-height: 56px; padding: 9px 14px; gap: 12px; }
+  .map-screen.town .town-walk-hint .key-help { display: none; }
+}
