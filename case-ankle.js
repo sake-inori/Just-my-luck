@@ -9,6 +9,14 @@
    ===================================================================== */
 
 const ANKLE_INSPECTION = { swelling:{label:"Swelling",x:60,y:34,text:"The area around Leo’s ankle looks puffy and swollen."}, bruising:{label:"Bruising",x:65,y:63,text:"Purple discoloration is visible near the injured ankle."}, position:{label:"Foot position",x:82,y:46,text:"His foot is resting at an unusual angle. Do not move or try to straighten it."} };
+const ANKLE_REPORT = [
+  { text: "Leo landed awkwardly after jumping for a rebound.", essential: true },
+  { text: "The score of the basketball game." },
+  { text: "We’re in the gym at Morningside High School.", essential: true },
+  { text: "The brand of Leo’s sneakers." },
+  { text: "His ankle is swollen and bruised, and his foot is at an unusual angle.", essential: true },
+  { text: "Which class Leo has next." }
+];
 const ankleFresh = () => ({ flow: 3, step: 1, inspecting: false, inspectClues:[], lastClue:null, clothPlaced:false, pending: 0, toldCoach: false, towels: {left:false,right:false}, usedTowels: [], wrapped:false, packOn:false, monitored:false, pain:8, arrived:false });
 
 registerCase({
@@ -95,7 +103,6 @@ registerCase({
       p.pending = Math.max(0, p.pending - dt);
       if (p.pending > 0) return null;
       if (p.step === 1 && p.inspecting && p.inspectClues.length === Object.keys(ANKLE_INSPECTION).length) { p.step = 2; run.notice = null; }
-      else if (p.step === 2 && p.toldCoach) { p.step = 3; run.notice = null; }
       else if (p.step === 3 && p.towels.left && p.towels.right) { p.step = 4; run.notice = null; }
       else if (p.step === 4 && p.packOn) { p.step = 5; run.notice = null; }
       else if (p.step === 5 && p.monitored) { p.arrived = true; completeCase(run); }
@@ -151,10 +158,26 @@ function ankleField(run) {
 function anklePanel(run) {
   const p = run.p;
   if (p.step === 1) return p.inspecting ? `<h2>Inspect the ankle</h2><p>Click the three highlighted areas to observe the injury without touching or moving it. (${p.inspectClues.length}/3)</p>${p.lastClue ? `<p><strong>${ANKLE_INSPECTION[p.lastClue].label}:</strong> ${ANKLE_INSPECTION[p.lastClue].text}</p>` : ""}` : "<h2>Inspect the ankle</h2><p>Click Leo’s injured ankle to look closely without touching or moving it.</p>";
-  if (p.step === 2) return p.toldCoach ? `<h2>Alert Coach Miller</h2><div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“Coach, I think Leo might have fractured his ankle.”</p></div>${sideSay("coach","alert","I’m calling 911 now. Keep Leo still.")}` : `<h2>Alert Coach Miller</h2>${p.lastClue ? `<p><strong>${ANKLE_INSPECTION[p.lastClue].label}:</strong> ${ANKLE_INSPECTION[p.lastClue].text}</p>` : ""}<p>Click the highlighted Coach Miller to report the injury.</p>`;
+  if (p.step === 2 && p.toldCoach) return ankleReportPanel(p);
+  if (p.step === 2) return `<h2>Alert Coach Miller</h2>${p.lastClue ? `<p><strong>${ANKLE_INSPECTION[p.lastClue].label}:</strong> ${ANKLE_INSPECTION[p.lastClue].text}</p>` : ""}<p>Click the highlighted Coach Miller to report the injury.</p>`;
   if (p.step === 3) return `<h2>Support the ankle</h2><p>Drag the two unfolded towels to the highlighted areas on either side of the injured ankle. Keep the ankle exactly as it is.</p>${p.toldCoach && p.usedTowels.length === 0 ? sideSay("coach", "alert", "911 has been called. Keep Leo still while we wait for help.") : ""}`;
   if (p.step === 4) return p.packOn ? "<h2>Cold pack applied</h2><p>Keep the wrapped pack in place without pressure. In real life, remove it after no more than 20 minutes, or sooner if it causes pain.</p>" : `<h2>Apply a wrapped cold pack</h2><p>${p.wrapped ? "Gently place the wrapped pack over the injured area without pressing or moving the ankle." : p.clothPlaced ? "Press and hold the cloth-covered pack until the ring fills to finish wrapping it." : "Drag the clean cloth onto the cold pack, then press and hold to wrap it. Never put an unwrapped cold pack directly on skin."}</p>`;
   return p.monitored ? `<h2>Monitor and reassure Leo</h2><div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“How is the pain? Can you feel your toes? Any numbness or tingling?”</p></div>${sideSay("leo","worried","It still hurts. My toes are tingly, but I can feel them.")}<div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“Stay still. Help is coming. I’ll stay with you.”</p></div><p>Keep Leo comfortable, monitor his condition, and stay with him until emergency medical help arrives. Report any changes in sensation, skin color, or pain to Coach Miller.</p>` : "<h2>Monitor and reassure Leo</h2><p>Click Leo to check his condition and reassure him while emergency help is on the way.</p>";
+}
+
+function ankleReportPanel(p) {
+  const selected = p.reportChoices || [];
+  return `<h2>Call 911</h2>
+    ${sideSay("coach", "alert", "I’m on with 911. Which details should I share?")}
+    <p id="ankle-report-count">Choose 3 details. ${selected.length} of 3 selected.</p>
+    <div class="bh-panel" role="group" aria-labelledby="ankle-report-count">
+      ${ANKLE_REPORT.map(({text}, index) => {
+        const checked = selected.includes(index);
+        return ceButton("report-" + index, `<span aria-hidden="true">${checked ? "☑" : "☐"}</span> ${text}`,
+          "secondary", `aria-pressed="${checked}"${selected.length === 3 && !checked ? " disabled" : ""}`);
+      }).join("")}
+    </div>
+    ${ceButton("report-submit", "Report to 911", "primary", selected.length === 3 ? "" : "disabled")}`;
 }
 
 function ankleTray(run) {
@@ -168,7 +191,27 @@ function ankleAction(run, action) {
   const p = run.p;
   if (action === "inspect-ankle" && p.step === 1 && !p.inspecting) { p.inspecting = true; p.pending = 0; run.notice = null; return; }
   if (action.startsWith("inspect-") && p.step === 1 && p.inspecting) { const id = action.slice(8); if (!ANKLE_INSPECTION[id]) return false; p.lastClue = id; if (!p.inspectClues.includes(id)) p.inspectClues.push(id); if (p.inspectClues.length === Object.keys(ANKLE_INSPECTION).length && p.pending === 0) { p.pending = 1.2; run.notice = null; } return; }
-  if (action === "alert-coach" && p.step === 2 && !p.toldCoach) { p.toldCoach = true; p.pending = 2.2; run.notice = null; return; }
+  if (action === "alert-coach" && p.step === 2 && !p.toldCoach) { p.toldCoach = true; p.pending = 0; run.notice = null; return; }
+  if (p.step === 2 && p.toldCoach && action.startsWith("report-")) {
+    const selected = p.reportChoices ??= [];
+    if (action === "report-submit") {
+      if (selected.length !== 3) return false;
+      if (!selected.every(index => ANKLE_REPORT[index].essential)) {
+        caseNote(run, "Think about where you are, what happened, and what you noticed about Leo’s ankle.");
+        return;
+      }
+      p.step = 3;
+      run.notice = null;
+      return;
+    }
+    const index = Number(action.slice("report-".length));
+    if (!ANKLE_REPORT[index]) return false;
+    const position = selected.indexOf(index);
+    if (position >= 0) selected.splice(position, 1);
+    else if (selected.length < 3) selected.push(index);
+    run.notice = null;
+    return;
+  }
   if (action === "monitor-leo" && p.step === 5 && !p.monitored) { p.monitored = true; p.pending = 2; run.notice = null; return; }
   return false;
 }
