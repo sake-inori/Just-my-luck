@@ -36,8 +36,8 @@ const townRoads = [
   return points.slice(1).map((point, index) => [points[index], point]);
 });
 
-const campusMapVersion = 4;
-const campusStart = { x: 3.1, y: 47.8 };
+const campusMapVersion = 5;
+const campusStart = { x: 3.1, y: 47.69 };
 
 // Coordinates are percentages of the wide campus illustration.
 const campus = [
@@ -115,6 +115,7 @@ try {
       state.campusMapVersion = campusMapVersion;
       state.positions = { ...freshProfile().positions, ...stored.positions, campus: { ...campusStart } };
     }
+    state.positions.campus = campusPoint(state.positions.campus?.x ?? campusStart.x);
     state.positions.town = nearestTownRoad(state.positions.town ?? townStart).point;
     state.characterReady = stored.characterReady ?? Boolean(stored.names?.[stored.avatar]);
     state.completed = [...new Set(state.completed)].filter((id) => caseSegments.includes(id));
@@ -319,8 +320,8 @@ function mapView(kind) {
       </div>
       <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
         <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
-          <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
-            <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : "campus.jpg?v=clean-8d8d8c7")}" alt="" draggable="false">
+          <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops along the trail"}. Click or use the arrow keys to walk.">
+            <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : "campus.jpg?v=trail-1cf94af")}" alt="" draggable="false">
             <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
             ${places.map((place) => {
               const visit = !inTown && state.visited.includes(place.id);
@@ -341,7 +342,7 @@ function mapView(kind) {
             <div class="mini-anchor" style="left:${x}%;top:${y}%">${miniAvatar()}</div>
           </div>
         </div>
-        ${inTown ? "" : `<div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> Click anywhere to walk</span>
+        ${inTown ? "" : `<div class="map-controls"><span><span class="control-icon" aria-hidden="true">⊹</span> Click the trail to walk</span>
           <span class="key-help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Move</span></div>`}
       </section>
     </main>`;
@@ -939,6 +940,11 @@ function revealCampusPosition(map, x) {
   }
 }
 
+function campusPoint(x) {
+  x = Math.max(campusStart.x, Math.min(campusTrail.at(-1).x, x));
+  return { x, y: campusTrailY(x) };
+}
+
 function campusTrailY(x) {
   const next = campusTrail.findIndex((point) => point.x >= x);
   if (next === -1) return campusTrail[campusTrail.length - 1].y;
@@ -1011,7 +1017,8 @@ function walkTo(x, y, onArrive) {
   cancelWalk();
   const kind = state.screen;
   const position = state.positions[kind];
-  const followTrail = kind === "campus" && Boolean(onArrive);
+  const followTrail = kind === "campus";
+  if (followTrail) ({ x, y } = campusPoint(x));
   const mark = map.querySelector(".mini-anchor");
   const target = map.querySelector(".walk-target");
   const line = map.querySelector(".walk-line");
@@ -1040,7 +1047,6 @@ function walkTo(x, y, onArrive) {
   mark.classList.add("walking");
   const startX = position.x;
   const startY = position.y;
-  const trailOffset = followTrail ? startY - campusTrailY(startX) : 0;
   const startTime = performance.now();
   function frame(now) {
     const amount = duration ? Math.min((now - startTime) / duration, 1) : 1;
@@ -1052,7 +1058,7 @@ function walkTo(x, y, onArrive) {
     } else {
       position.x = startX + deltaX * eased;
       position.y = followTrail
-        ? campusTrailY(position.x) + trailOffset * (1 - eased)
+        ? campusTrailY(position.x)
         : startY + deltaY * eased;
     }
     mark.style.left = position.x + "%";
@@ -1082,6 +1088,7 @@ function visitPlace(id) {
   walkTo(entrance.x, entrance.y, () => {
     if (kind === "town") {
       if (id !== "school") return showPreview(place);
+      state.positions.campus = { ...campusStart };
       goTo("campus");
       return;
     }
@@ -1320,20 +1327,36 @@ app.addEventListener("click", (event) => {
   const rect = map.getBoundingClientRect();
   const x = Math.max(1, Math.min(99, 100 * (event.clientX - rect.left) / rect.width));
   const y = Math.max(1, Math.min(99, 100 * (event.clientY - rect.top) / rect.height));
+  if (state.screen === "campus") {
+    const point = campusPoint(x);
+    // The painted trail is about 3.5% of the image height.
+    if (Math.hypot((x - point.x) * rect.width / rect.height, y - point.y) <= 1.8) {
+      walkTo(point.x, point.y);
+      return;
+    }
+  }
   const places = state.screen === "town" ? town : campus;
   const hit = places.find(({ zone: [left, top, right, bottom] }) =>
     x >= left && x <= right && y >= top && y <= bottom);
   if (hit) visitPlace(hit.id);
-  else walkTo(x, y);
+  else if (state.screen === "town") walkTo(x, y);
 });
 
 app.addEventListener("keydown", (event) => {
-  if (event.target.id !== "map-stage") return;
+  if (event.target.id !== "map-stage" && !(state.screen === "campus" && event.target.closest(".campus-pin"))) return;
   const directions = { ArrowLeft: [-7, 0], ArrowRight: [7, 0], ArrowUp: [0, -7], ArrowDown: [0, 7] };
   const direction = directions[event.key];
   if (!direction) return;
   event.preventDefault();
   const { x, y } = state.positions[state.screen];
+  if (state.screen === "campus") {
+    const forward = event.key === "ArrowRight" || event.key === "ArrowUp";
+    const stop = forward
+      ? campusTrail.find(point => point.x > x + 0.01)
+      : campusTrail.findLast(point => point.x < x - 0.01);
+    if (stop) walkTo(stop.x, stop.y);
+    return;
+  }
   walkTo(Math.max(2, Math.min(98, x + direction[0])), Math.max(4, Math.min(97, y + direction[1])));
 });
 
