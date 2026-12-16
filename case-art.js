@@ -63,7 +63,7 @@ Object.assign(CASE_ART, {
   "item-bandage-s": () => svgArt("cut-item-bandage-small.png", "0 0 60 60", '<rect x="18" y="24" width="24" height="12" rx="6" fill="#e9b98d" stroke="#b6865c" stroke-width="2"/><rect x="26" y="26" width="8" height="8" rx="2" fill="#f6e5d2"/>'),
   "item-bandage-m": () => svgArt("cut-item-bandage-medium.png", "0 0 60 60", '<rect x="8" y="22" width="44" height="16" rx="8" fill="#e9b98d" stroke="#b6865c" stroke-width="2"/><rect x="22" y="24" width="16" height="12" rx="3" fill="#f6e5d2"/><circle cx="14" cy="30" r="1.4" fill="#b6865c"/><circle cx="46" cy="30" r="1.4" fill="#b6865c"/>'),
   "item-bandage-l": () => svgArt("cut-item-bandage-large.png", "0 0 60 60", '<rect x="4" y="16" width="52" height="28" rx="10" fill="#e9b98d" stroke="#b6865c" stroke-width="2"/><rect x="18" y="20" width="24" height="20" rx="4" fill="#f6e5d2"/>'),
-  "hand-cut": () => `<div class="ce-closeup-art">${CASE_ART.hand({ step: 0 })}<span class="ce-drips" aria-hidden="true"><i></i><i></i><i></i></span></div>`,
+  "hand-cut": () => `<div class="ce-closeup-art" role="img" aria-label="Close-up of Jamie’s injured hand">${CASE_ART.hand({ step: 0 })}</div>`,
 
   /* ---- Ankle Injury ---- */
   leg: (p) => svgArt("ankle-leo-leg.png", "0 0 420 180", `
