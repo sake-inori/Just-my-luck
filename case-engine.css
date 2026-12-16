@@ -798,3 +798,8 @@
 .ce-practice-contact-burn [data-press] > * {
   pointer-events: none;
 }
+
+/* Keep rapid taps from zooming the game while allowing pinch zoom. */
+#app {
+  touch-action: manipulation;
+}
