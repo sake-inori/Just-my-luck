@@ -169,15 +169,16 @@ function ankleReportPanel(p) {
   const selected = p.reportChoices || [];
   return `<h2>Call 911</h2>
     ${sideSay("coach", "alert", "I’m on with 911. Which three details should I share first?")}
-    <p id="ankle-report-count">Choose 3 details. ${selected.length} of 3 selected.</p>
-    <div class="bh-panel" role="group" aria-labelledby="ankle-report-count">
+    <p id="ankle-report-count" role="status">Choose 3 details. ${selected.length} of 3 selected.</p>
+    <div class="bh-panel" id="ankle-report-options" role="group" aria-labelledby="ankle-report-count">
       ${ANKLE_REPORT.map(({text}, index) => {
         const checked = selected.includes(index);
         return ceButton("report-" + index, `<span aria-hidden="true">${checked ? "☑" : "☐"}</span> ${text}`,
           "secondary", `aria-pressed="${checked}"${selected.length === 3 && !checked ? " disabled" : ""}`);
       }).join("")}
     </div>
-    ${ceButton("report-submit", "Report to 911", "primary", selected.length === 3 ? "" : "disabled")}`;
+    ${ceButton("report-submit", "Report to 911", "primary", selected.length === 3 ? "" : "disabled")}
+    <div id="ankle-report-feedback" role="status"></div>`;
 }
 
 function ankleTray(run) {
@@ -197,8 +198,9 @@ function ankleAction(run, action) {
     if (action === "report-submit") {
       if (selected.length !== 3) return false;
       if (!selected.every(index => ANKLE_REPORT[index].essential)) {
-        caseNote(run, "Start with the exact location, how Leo got hurt, and the most concerning signs you can see.");
-        return;
+        document.querySelector("#ankle-report-feedback").textContent =
+          "Start with the exact location, how Leo got hurt, and the most concerning signs you can see.";
+        return false;
       }
       p.step = 3;
       run.notice = null;
@@ -209,8 +211,17 @@ function ankleAction(run, action) {
     const position = selected.indexOf(index);
     if (position >= 0) selected.splice(position, 1);
     else if (selected.length < 3) selected.push(index);
-    run.notice = null;
-    return;
+    const filled = selected.length === 3;
+    document.querySelectorAll("#ankle-report-options button").forEach((button, index) => {
+      const checked = selected.includes(index);
+      button.setAttribute("aria-pressed", String(checked));
+      button.firstElementChild.textContent = checked ? "☑" : "☐";
+      button.disabled = filled && !checked;
+    });
+    document.querySelector("#ankle-report-count").textContent = `Choose 3 details. ${selected.length} of 3 selected.`;
+    document.querySelector('[data-ce="report-submit"]').disabled = !filled;
+    persist();
+    return false;
   }
   if (action === "monitor-leo" && p.step === 5 && !p.monitored) { p.monitored = true; p.pending = 7; run.notice = null; return; }
   return false;
