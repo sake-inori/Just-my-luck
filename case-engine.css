@@ -752,3 +752,49 @@
 .cut-inspect-closeup > img,.cut-inspect-closeup > svg { display:block; width:100%; height:100%; object-fit:contain; }
 .cut-clue-popup { max-width:38%; z-index:6; }
 @media(max-width:760px) { .cut-inspect-closeup { width:min(68%,37dvh); } .cut-clue-popup { max-width:42%; } }
+
+/* Keep the hand in its own row above the dialogue. */
+.scenario-main > .ce-hand-closeup-stage {
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: .5rem;
+}
+.ce-hand-closeup-stage .bh-dialogue {
+  max-height: 45dvh;
+}
+.ce-hand-closeup-stage .ce-closeup {
+  position: relative;
+  top: auto;
+  left: auto;
+  align-self: stretch;
+  justify-self: center;
+  width: min(100%, 29rem);
+  transform: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  animation: none;
+}
+.ce-hand-closeup-stage .ce-closeup-art {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+}
+.ce-hand-closeup-stage .ce-closeup-art > :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.scenario-main .bh-stage .bh-dialogue.ce-keyboard-reply {
+  position: fixed;
+  inset: auto 1rem calc(100% - var(--ce-viewport-top) - var(--ce-viewport-height) + .5rem);
+  max-height: calc(var(--ce-viewport-height) - 1rem);
+  width: min(calc(100% - 2rem), 58rem);
+  z-index: 5;
+}
+.ce-practice-contact-burn [data-press] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+.ce-practice-contact-burn [data-press] > * {
+  pointer-events: none;
+}
