@@ -220,7 +220,7 @@ function caseStage(def, line, inner, { npc, extraClass = "" } = {}) {
   const burnSplash = def.id === "cafeteria" && line?.burst === "SPLASH!" && line?.scene === "burn-accident.jpg";
   return `${header('<button class="crumb" data-action="leave-story">Campus map</button>')}
   <main id="main" class="scenario-main" tabindex="-1">
-    <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""}${line?.burst ? " ce-burn-splash" : ""}${def.id === "gym" && /^THUD/i.test(line?.burst || "") ? " ce-gym-impact" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg === "scene-classroom.jpg" ? "scene-classroom-dialogue-hd.jpg" : def.bg === "scene-gym.jpg" ? "scene-gym-dialogue-hd.jpg" : def.bg)}')">
+    <article class="bh-stage ce-stage-${def.id}${fx}${line?.burst ? " ce-impact" : ""}${line?.closeup === "hand-cut" ? " ce-hand-closeup-stage" : ""}${line?.burst ? " ce-burn-splash" : ""}${def.id === "gym" && /^THUD/i.test(line?.burst || "") ? " ce-gym-impact" : ""} ${extraClass}" aria-label="${def.title}" style="--bh-bg:url('${asset(line?.scene && ART_READY.has(line.scene) ? line.scene : def.bg === "scene-classroom.jpg" ? "scene-classroom-dialogue-hd.jpg" : def.bg === "scene-gym.jpg" ? "scene-gym-dialogue-hd.jpg" : def.bg)}')">
       <div class="scenario-heading"><p>${def.place}</p><h1>${def.title}</h1></div>${caseBackButton()}
       ${line?.burst ? `<div class="bh-burst" aria-hidden="true"><span>${line.burst}</span></div>` : ""}
       ${burnSplash || (def.id === "contact-burn" && line?.burst === "SNIP!") || (def.id === "gym" && /^THUD/i.test(line?.burst || "")) ? "" : actorHtml("you", "you", youMood, speaking === "you" || Boolean(line?.all))}
@@ -611,6 +611,33 @@ function setCasePress(on) {
 
 function wireCaseControls() {
   const active = () => Boolean(caseDef()) && state.screen === "story";
+  const viewport = window.visualViewport;
+  const touchInput = window.matchMedia("(any-pointer: coarse)");
+
+  function updateReplyViewport() {
+    const answer = document.querySelector("#ce-answer");
+    const panel = answer?.closest(".bh-dialogue");
+    if (!panel) return;
+    const keyboardVisible = touchInput.matches && viewport && document.activeElement === answer
+      && document.documentElement.clientHeight - viewport.height > 100;
+    panel.classList.toggle("ce-keyboard-reply", Boolean(keyboardVisible));
+    if (keyboardVisible) {
+      panel.style.setProperty("--ce-viewport-top", `${viewport.offsetTop}px`);
+      panel.style.setProperty("--ce-viewport-height", `${viewport.height}px`);
+      const field = answer.getBoundingClientRect();
+      const bounds = panel.getBoundingClientRect();
+      if (field.bottom > bounds.bottom) panel.scrollTop += field.bottom - bounds.bottom + 8;
+    }
+  }
+
+  viewport?.addEventListener("resize", updateReplyViewport);
+  viewport?.addEventListener("scroll", updateReplyViewport);
+  document.addEventListener("focusin", (event) => {
+    if (event.target.id === "ce-answer") requestAnimationFrame(updateReplyViewport);
+  });
+  document.addEventListener("focusout", (event) => {
+    if (event.target.id === "ce-answer") requestAnimationFrame(updateReplyViewport);
+  });
   document.addEventListener("click", (event) => {
     if (!active() || caseDrag?.moved) return;
     const drop = event.target.closest("[data-drop]");
@@ -659,6 +686,9 @@ function wireCaseControls() {
     caseDrag = { id: event.pointerId, item: drag.dataset.drag, move: drag.dataset.move === "1", x: event.clientX, y: event.clientY,
       field: field?.getBoundingClientRect(), moved: false };
     caseDef().practice.dragStart?.(caseRun(), drag.dataset.drag);
+  });
+  document.addEventListener("contextmenu", (event) => {
+    if (active() && event.target.closest(".ce-practice-contact-burn [data-press]")) event.preventDefault();
   });
   document.addEventListener("dragstart", (event) => { if (active() && event.target.closest("[data-drag]")) event.preventDefault(); });
   window.addEventListener("pointermove", (event) => {
