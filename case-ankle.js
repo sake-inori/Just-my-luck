@@ -10,12 +10,12 @@
 
 const ANKLE_INSPECTION = { swelling:{label:"Swelling",x:60,y:34,text:"The area around Leo’s ankle looks puffy and swollen."}, bruising:{label:"Bruising",x:65,y:63,text:"Purple discoloration is visible near the injured ankle."}, position:{label:"Foot position",x:82,y:46,text:"His foot is resting at an unusual angle. Do not move or try to straighten it."} };
 const ANKLE_REPORT = [
-  { text: "Leo landed awkwardly after jumping for a rebound.", essential: true },
-  { text: "The score of the basketball game." },
+  { text: "Leo landed on another player’s foot and twisted his ankle.", essential: true },
+  { text: "Leo says he’s rolled this ankle before and thinks it’s another sprain." },
   { text: "We’re in the gym at Morningside High School.", essential: true },
-  { text: "The brand of Leo’s sneakers." },
+  { text: "Coach Miller has stopped the game and moved the other players back." },
   { text: "His ankle is swollen and bruised, and his foot is at an unusual angle.", essential: true },
-  { text: "Which class Leo has next." }
+  { text: "The fall happened during a pickup game just before the end of lunch." }
 ];
 const ankleFresh = () => ({ flow: 3, step: 1, inspecting: false, inspectClues:[], lastClue:null, clothPlaced:false, pending: 0, toldCoach: false, towels: {left:false,right:false}, usedTowels: [], wrapped:false, packOn:false, monitored:false, pain:8, arrived:false });
 
@@ -168,7 +168,7 @@ function anklePanel(run) {
 function ankleReportPanel(p) {
   const selected = p.reportChoices || [];
   return `<h2>Call 911</h2>
-    ${sideSay("coach", "alert", "I’m on with 911. Which details should I share?")}
+    ${sideSay("coach", "alert", "I’m on with 911. Which three details should I share first?")}
     <p id="ankle-report-count">Choose 3 details. ${selected.length} of 3 selected.</p>
     <div class="bh-panel" role="group" aria-labelledby="ankle-report-count">
       ${ANKLE_REPORT.map(({text}, index) => {
@@ -197,7 +197,7 @@ function ankleAction(run, action) {
     if (action === "report-submit") {
       if (selected.length !== 3) return false;
       if (!selected.every(index => ANKLE_REPORT[index].essential)) {
-        caseNote(run, "Think about where you are, what happened, and what you noticed about Leo’s ankle.");
+        caseNote(run, "Start with the exact location, how Leo got hurt, and the most concerning signs you can see.");
         return;
       }
       p.step = 3;
