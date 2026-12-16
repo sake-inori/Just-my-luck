@@ -162,7 +162,7 @@ function anklePanel(run) {
   if (p.step === 2) return `<h2>Alert Coach Miller</h2>${p.lastClue ? `<p><strong>${ANKLE_INSPECTION[p.lastClue].label}:</strong> ${ANKLE_INSPECTION[p.lastClue].text}</p>` : ""}<p>Click the highlighted Coach Miller to report the injury.</p>`;
   if (p.step === 3) return `<h2>Support the ankle</h2><p>Drag the two unfolded towels to the highlighted areas on either side of the injured ankle. Keep the ankle exactly as it is.</p>${p.toldCoach && p.usedTowels.length === 0 ? sideSay("coach", "alert", "911 has been called. Keep Leo still while we wait for help.") : ""}`;
   if (p.step === 4) return p.packOn ? "<h2>Cold pack applied</h2><p>Keep the wrapped pack in place without pressure. In real life, remove it after no more than 20 minutes, or sooner if it causes pain.</p>" : `<h2>Apply a wrapped cold pack</h2><p>${p.wrapped ? "Gently place the wrapped pack over the injured area without pressing or moving the ankle." : p.clothPlaced ? "Press and hold the cloth-covered pack until the ring fills to finish wrapping it." : "Drag the clean cloth onto the cold pack, then press and hold to wrap it. Never put an unwrapped cold pack directly on skin."}</p>`;
-  return p.monitored ? `<h2>Monitor and reassure Leo</h2><div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“How is the pain? Can you feel your toes? Any numbness or tingling?”</p></div>${sideSay("leo","worried","It still hurts. My toes are tingly, but I can feel them.")}<div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“Stay still. Help is coming. I’ll stay with you.”</p></div><p>Keep Leo comfortable, monitor his condition, and stay with him until emergency medical help arrives. Report any changes in sensation, skin color, or pain to Coach Miller.</p>` : "<h2>Monitor and reassure Leo</h2><p>Click Leo to check his condition and reassure him while emergency help is on the way.</p>";
+  return p.monitored ? `<h2>Monitor and reassure Leo</h2><div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“Can you feel your toes?”</p></div>${sideSay("leo","worried","They’re tingling, but I can feel them.")}<div class="bh-event"><p class="scenario-speaker">Player</p><p class="scenario-spoken">“Stay still. I’m here with you.”</p></div><p>Stay with Leo and report changes in feeling, skin color, or pain to Coach Miller.</p>` : "<h2>Monitor and reassure Leo</h2><p>Click Leo to check his condition and reassure him while emergency help is on the way.</p>";
 }
 
 function ankleReportPanel(p) {
@@ -190,7 +190,7 @@ function ankleTray(run) {
 function ankleAction(run, action) {
   const p = run.p;
   if (action === "inspect-ankle" && p.step === 1 && !p.inspecting) { p.inspecting = true; p.pending = 0; run.notice = null; return; }
-  if (action.startsWith("inspect-") && p.step === 1 && p.inspecting) { const id = action.slice(8); if (!ANKLE_INSPECTION[id]) return false; p.lastClue = id; if (!p.inspectClues.includes(id)) p.inspectClues.push(id); if (p.inspectClues.length === Object.keys(ANKLE_INSPECTION).length && p.pending === 0) { p.pending = 1.2; run.notice = null; } return; }
+  if (action.startsWith("inspect-") && p.step === 1 && p.inspecting) { const id = action.slice(8); if (!ANKLE_INSPECTION[id]) return false; p.lastClue = id; if (!p.inspectClues.includes(id)) p.inspectClues.push(id); if (p.inspectClues.length === Object.keys(ANKLE_INSPECTION).length && p.pending === 0) { p.pending = 4; run.notice = null; } return; }
   if (action === "alert-coach" && p.step === 2 && !p.toldCoach) { p.toldCoach = true; p.pending = 0; run.notice = null; return; }
   if (p.step === 2 && p.toldCoach && action.startsWith("report-")) {
     const selected = p.reportChoices ??= [];
@@ -212,7 +212,7 @@ function ankleAction(run, action) {
     run.notice = null;
     return;
   }
-  if (action === "monitor-leo" && p.step === 5 && !p.monitored) { p.monitored = true; p.pending = 2; run.notice = null; return; }
+  if (action === "monitor-leo" && p.step === 5 && !p.monitored) { p.monitored = true; p.pending = 7; run.notice = null; return; }
   return false;
 }
 
