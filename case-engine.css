@@ -773,11 +773,29 @@
   border: 0;
   box-shadow: none;
   animation: none;
+  container-type: size;
 }
 .ce-hand-closeup-stage .ce-closeup-art {
   position: absolute;
-  inset: 0;
+  inset: 50% auto auto 50%;
+  width: min(100cqw, calc(100cqh * 15 / 17));
+  aspect-ratio: 15 / 17;
+  transform: translate(-50%, -50%);
   padding: 0;
+}
+.ce-closeup-drip {
+  position: absolute;
+  left: 31.7%;
+  top: 63%;
+  width: 1.8%;
+  aspect-ratio: .65;
+  background: #a32623;
+  border-radius: 60% 60% 50% 50%;
+  pointer-events: none;
+  animation: ce-drip 1.7s ease-in infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ce-closeup-drip { display: none; }
 }
 .ce-hand-closeup-stage .ce-closeup-art > :is(img, svg) {
   width: 100%;
