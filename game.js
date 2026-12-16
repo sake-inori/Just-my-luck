@@ -320,7 +320,7 @@ function mapView(kind) {
       <section class="map-main" aria-label="${inTown ? "Morningside" : "Campus"} map">
         <div class="${inTown ? "map-viewport" : "map-viewport campus-scroll"}">
           <div class="map-stage" id="map-stage" tabindex="0" aria-label="${inTown ? "Walkable map" : "Campus map with six stops"}. Click or use the arrow keys to walk.">
-            <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : "campus.jpg?v=angled-b28dd01")}" alt="" draggable="false">
+            <img class="map-art" src="${asset(inTown ? "town-hd.jpg" : "campus.jpg?v=clean-8d8d8c7")}" alt="" draggable="false">
             <div class="walk-line" aria-hidden="true"></div><div class="walk-target" aria-hidden="true"></div>
             ${places.map((place) => {
               const visit = !inTown && state.visited.includes(place.id);
@@ -1093,7 +1093,7 @@ function visitPlace(id) {
         return `<li class="classroom-case-row"><div class="classroom-case-copy"><strong>${escapeHtml(segmentOf(caseId).title)}</strong><span>${status}</span>${status === "Locked" ? `<p>${escapeHtml(prerequisiteText(caseId))}</p>` : ""}</div>
           ${status === "Locked" ? `<span class="classroom-case-lock" aria-label="Locked"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>`
             : `<button type="button" class="primary classroom-case-enter" data-case-entry="${caseId}">${canResume(caseId) ? "Resume case" : "Enter case"} <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>`}</li>`;
-      }).join("")}</ul></div>`, place.label + " cases", { dismissOnBackdrop: true });
+      }).join("")}</ul></div>`, place.label + " cases", { dismissOnNonButton: true });
 
   });
 }
@@ -1104,7 +1104,7 @@ function rememberLocation(id, moveAvatar) {
   if (place && moveAvatar) state.positions.campus = { x: place.x, y: place.y };
 }
 
-function openDialog(content, label, { drawer = false, trigger = document.activeElement, dismissOnBackdrop = false } = {}) {
+function openDialog(content, label, { drawer = false, trigger = document.activeElement, dismissOnNonButton = false } = {}) {
   const dialog = document.createElement("dialog");
   dialog.id = "game-dialog";
   if (drawer) dialog.classList.add("account-drawer");
@@ -1115,19 +1115,11 @@ function openDialog(content, label, { drawer = false, trigger = document.activeE
     dialog.remove();
     if (trigger?.isConnected && !document.querySelector("#game-dialog")) trigger.focus({ preventScroll: true });
   });
-  const isBackdrop = (event) => {
-    const bounds = dialog.getBoundingClientRect();
-    return event.target === dialog && (event.clientX < bounds.left || event.clientX >= bounds.right
-      || event.clientY < bounds.top || event.clientY >= bounds.bottom);
-  };
-  if (dismissOnBackdrop) {
-    let startedOnBackdrop = false;
-    dialog.addEventListener("pointerdown", (event) => {
-      startedOnBackdrop = event.button === 0 && isBackdrop(event);
-    });
+  if (dismissOnNonButton) {
     dialog.addEventListener("click", (event) => {
-      if (startedOnBackdrop && isBackdrop(event)) dialog.close();
-      startedOnBackdrop = false;
+      if (event.target.closest("button")) return;
+      event.stopPropagation();
+      dialog.close();
     });
   }
   dialog.showModal();
